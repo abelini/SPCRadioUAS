@@ -38,7 +38,7 @@
         .report-title {
             margin: 0;
             text-align: center;
-            color: #0969da;
+            color: #0c417eff;
             font-size: 16pt;
             font-weight: 700;
         }
@@ -52,7 +52,7 @@
 
         .rule {
             border: 0;
-            border-top: 2px solid #0969da;
+            border-top: 2px solid #0c417eff;
             margin: 0 0 14px;
         }
 
@@ -95,7 +95,7 @@
             font-size: 16pt;
             font-weight: 700;
             line-height: 1.1;
-            color: #0969da;
+            color: #0c417eff;
         }
 
         .cards {
