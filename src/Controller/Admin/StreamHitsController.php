@@ -73,6 +73,40 @@ class StreamHitsController extends AppController
     }
 
     /**
+     * Descarga el reporte PDF de estadísticas del período seleccionado.
+     *
+     * @return \Cake\Http\Response
+     */
+    public function downloadPdf(): Response
+    {
+        $this->viewBuilder()
+            ->setOption('pdfConfig', [
+                'pageSize' => 'Letter',
+                'orientation' => 'portrait',
+                'download' => true,
+                'filename' => 'Streaming-' . $this->from->format('Y-m-d') . '_a_' . $this->to->format('Y-m-d'),
+                'margin' => [
+                    'bottom' => 10,
+                    'left' => 10,
+                    'right' => 10,
+                    'top' => 10,
+                ],
+            ])
+            ->setClassName('CakePdf.Pdf')
+            ->setLayout('streaming')
+            ->setTemplate('download');
+
+        $report = $this->StreamHits->getReportData($this->from, $this->to);
+        $report['topApps'] = (new AppDetectorService())->identify($report['topApps']);
+
+        $this->set('from', $this->from);
+        $this->set('to', $this->to);
+        $this->set('report', $report);
+
+        return $this->render();
+    }
+
+    /**
      * API: Summary KPIs
      */
     public function apiSummary(): Response

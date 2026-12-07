@@ -40,6 +40,12 @@ $this->Html->script('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js', ['block' 
     <?= $this->Form->button('Aplicar', ['class' => 'btn btn-danger', 'style' => 'padding: 6px 16px;']) ?>
 
     <?= $this->Form->end() ?>
+
+    <?= $this->Html->link(
+        '<i class="fa-solid fa-file-pdf"></i> Descargar PDF',
+        ['action' => 'downloadPdf', '?' => ['from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d')]],
+        ['class' => 'btn btn-outlined', 'escape' => false, 'style' => 'padding: 6px 12px; margin-left: auto;']
+    ) ?>
 </div>
 
 <!-- KPIs -->

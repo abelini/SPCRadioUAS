@@ -181,6 +181,66 @@ class StreamHitsTable extends Table
     }
 
     /**
+     * Devuelve los datos del reporte PDF de streaming para un período.
+     *
+     * Incluye los totales por tipo (audio/video), los principales dominios y
+     * aplicaciones, los países con más conexiones y las ciudades de México.
+     *
+     * @param DateTime $from Fecha inicio
+     * @param DateTime $to Fecha fin
+     * @return array<string, mixed>
+     */
+    public function getReportData(DateTime $from, DateTime $to): array
+    {
+        $conn = $this->getConnection();
+        $params = ['from' => $from, 'to' => $to];
+        $types = ['from' => 'datetime', 'to' => 'datetime'];
+
+        $byFormat = $conn->execute(
+            'SELECT format, COUNT(*) as total FROM stream_hits WHERE created BETWEEN :from AND :to GROUP BY format',
+            $params,
+            $types
+        )->fetchAll('assoc');
+
+        $totals = ['total' => 0, 'audio' => 0, 'video' => 0];
+        foreach ($byFormat as $row) {
+            $count = (int)$row['total'];
+            $totals['total'] += $count;
+            if ($row['format'] === 'mp3') {
+                $totals['audio'] += $count;
+            } elseif (in_array($row['format'], ['hls', 'm3u8'], true)) {
+                $totals['video'] += $count;
+            }
+        }
+
+        $topDomains = $conn->execute(
+            'SELECT referer, COUNT(*) as total FROM stream_hits WHERE created BETWEEN :from AND :to AND refererType = "domain" GROUP BY referer ORDER BY total DESC LIMIT 5',
+            $params,
+            $types
+        )->fetchAll('assoc');
+
+        $topApps = $conn->execute(
+            'SELECT referer, COUNT(*) as total FROM stream_hits WHERE created BETWEEN :from AND :to AND refererType = "app" GROUP BY referer ORDER BY total DESC LIMIT 5',
+            $params,
+            $types
+        )->fetchAll('assoc');
+
+        $topCountries = $conn->execute(
+            'SELECT country, countryCode, COUNT(*) as total FROM stream_hits WHERE created BETWEEN :from AND :to AND country IS NOT NULL AND country != "" GROUP BY countryCode, country ORDER BY total DESC LIMIT 5',
+            $params,
+            $types
+        )->fetchAll('assoc');
+
+        $topCities = $conn->execute(
+            'SELECT city, country, countryCode, COUNT(*) as total FROM stream_hits WHERE created BETWEEN :from AND :to AND countryCode = "MX" AND city IS NOT NULL AND city != "" GROUP BY LOWER(TRIM(city)), country, countryCode ORDER BY total DESC LIMIT 5',
+            $params,
+            $types
+        )->fetchAll('assoc');
+
+        return compact('totals', 'topDomains', 'topApps', 'topCountries', 'topCities');
+    }
+
+    /**
      * Devuelve datos recientes
      */
     public function getRecentData(int $limit = 50): array
