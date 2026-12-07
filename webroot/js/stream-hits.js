@@ -202,9 +202,9 @@ function renderMap(points) {
         leafletMap = L.map('map', { zoomControl: true, attributionControl: true })
             .setView([20, 0], 2);
 
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-            attribution: '© OpenStreetMap © CARTO',
-            subdomains: 'abcd', maxZoom: 19,
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors',
+            maxZoom: 19,
         }).addTo(leafletMap);
 
         markersLayer = L.layerGroup().addTo(leafletMap);
@@ -218,7 +218,7 @@ function renderMap(points) {
     const maxTotal = hasTotal ? Math.max(...points.map(p => p.total)) : points.length;
 
     points.forEach(p => {
-        if (!p.lat || !p.lon) return;
+        if (p.lat == null || p.lon == null) return;
 
         const lat = parseFloat(p.lat);
         const lon = parseFloat(p.lon);
