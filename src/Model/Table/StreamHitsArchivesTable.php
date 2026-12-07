@@ -27,6 +27,10 @@ class StreamHitsArchivesTable extends Table
         $this->setPrimaryKey('ID');
 
         $this->addBehavior('Timestamp');
+
+        // MariaDB reporta las columnas JSON como LONGTEXT; forzamos el tipo para
+        // que el ORM serialice y deserialice el contenido como JSON.
+        $this->getSchema()->setColumnType('tops', 'json');
     }
 
     public function validationDefault(Validator $validator): Validator
