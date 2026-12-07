@@ -1,6 +1,6 @@
 {
     "name": "cakephp/app",
-    "version": "3.7.14",
+    "version": "3.7.15",
     "description": "Sistema de Producción y Cabina - Radio UAS",
     "homepage": "https://spc.radiouas.org",
     "type": "project",
