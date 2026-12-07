@@ -85,6 +85,27 @@ class StreamHitsTableTest extends TestCase
     }
 
     /**
+     * Test getArchiveData method
+     *
+     * @return void
+     * @link \SPC\Model\Table\StreamHitsTable::getArchiveData()
+     */
+    public function testGetArchiveData(): void
+    {
+        $from = new DateTime('2026-04-01 00:00:00');
+        $to = new DateTime('2026-04-30 23:59:59');
+
+        $data = $this->StreamHits->getArchiveData($from, $to);
+
+        $this->assertSame(['total' => 6, 'audio' => 3, 'video' => 3], $data['totals']);
+        $this->assertArrayHasKey('byFormat', $data['charts']);
+        $this->assertArrayHasKey('byDay', $data['charts']);
+        $this->assertSame('android', $data['tops']['topApps'][0]['referer']);
+        $this->assertSame('Culiacán', $data['geo'][0]['city']);
+        $this->assertSame(3, (int)$data['geo'][0]['total']);
+    }
+
+    /**
      * Test validationDefault method
      *
      * @return void

@@ -202,16 +202,7 @@ class StreamHitsTable extends Table
             $types
         )->fetchAll('assoc');
 
-        $totals = ['total' => 0, 'audio' => 0, 'video' => 0];
-        foreach ($byFormat as $row) {
-            $count = (int)$row['total'];
-            $totals['total'] += $count;
-            if ($row['format'] === 'mp3') {
-                $totals['audio'] += $count;
-            } elseif (in_array($row['format'], ['hls', 'm3u8'], true)) {
-                $totals['video'] += $count;
-            }
-        }
+        $totals = $this->summarizeFormats($byFormat);
 
         $topDomains = $conn->execute(
             'SELECT referer, COUNT(*) as total FROM stream_hits WHERE created BETWEEN :from AND :to AND refererType = "domain" GROUP BY referer ORDER BY total DESC LIMIT 5',
@@ -238,6 +229,49 @@ class StreamHitsTable extends Table
         )->fetchAll('assoc');
 
         return compact('totals', 'topDomains', 'topApps', 'topCountries', 'topCities');
+    }
+
+    /**
+     * Devuelve el resumen mensual completo para el archivo histórico.
+     *
+     * Incluye totales por tipo, gráficas, tops y datos geográficos del período.
+     *
+     * @param DateTime $from Fecha inicio del mes
+     * @param DateTime $to Fecha fin del mes
+     * @return array<string, mixed>
+     */
+    public function getArchiveData(DateTime $from, DateTime $to): array
+    {
+        $charts = $this->getChartsData($from, $to);
+
+        return [
+            'totals' => $this->summarizeFormats($charts['byFormat']),
+            'charts' => $charts,
+            'tops' => $this->getTopsData($from, $to),
+            'geo' => $this->getGeoData($from, $to),
+        ];
+    }
+
+    /**
+     * Resume los totales por formato: total, audio (mp3) y video (hls/m3u8).
+     *
+     * @param array<int, array<string, mixed>> $byFormat Filas con claves format y total.
+     * @return array{total: int, audio: int, video: int}
+     */
+    private function summarizeFormats(array $byFormat): array
+    {
+        $totals = ['total' => 0, 'audio' => 0, 'video' => 0];
+        foreach ($byFormat as $row) {
+            $count = (int)$row['total'];
+            $totals['total'] += $count;
+            if ($row['format'] === 'mp3') {
+                $totals['audio'] += $count;
+            } elseif (in_array($row['format'], ['hls', 'm3u8'], true)) {
+                $totals['video'] += $count;
+            }
+        }
+
+        return $totals;
     }
 
     /**
