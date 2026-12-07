@@ -158,7 +158,7 @@ class PurgeStreamHitsCommand extends Command
                 $archived++;
             }
 
-            $month = $month->addMonth();
+            $month = $month->addMonths(1);
         }
 
         if ($dryRun) {
