@@ -198,7 +198,7 @@
         <?= $this->fetch('content') ?>
     </main>
     <footer class="report-footer">
-        Generado automáticamente por SPC v<?= $AppVersion ?> - Radio UAS &copy; <?= $to->format('Y') ?>
+        Generado automáticamente por SPC/StreamManager v<?= $AppVersion ?> &copy; <?= $to->format('Y') ?>
     </footer>
 </body>
 
