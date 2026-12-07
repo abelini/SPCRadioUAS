@@ -62,7 +62,7 @@ async function loadTops() {
         const tops = ['top-domains', 'top-apps', 'top-countries', 'top-agents'];
         tops.forEach(id => document.getElementById(id).classList.remove('loading'));
         document.getElementById('top-domains').innerHTML = renderBarTable(data.topDomains || [], r => r.referer, 'Dominio');
-        document.getElementById('top-apps').innerHTML = renderBarTable(data.topApps || [], r => r.referer, 'App');
+        document.getElementById('top-apps').innerHTML = renderBarTable(data.topApps || [], r => r.identified || r.referer, 'App');
         document.getElementById('top-countries').innerHTML = renderBarTable(data.topCountries || [], r => (r.countryCode ? countryFlag(r.countryCode) : '') + ' ' + (r.country || '—'), 'País');
         document.getElementById('top-agents').innerHTML = renderBarTable(data.topUserAgents || [], r => r.identified || r.userAgent || '—', 'Dispositivo');
     } catch (e) { console.error('Tops error:', e); }
