@@ -10,6 +10,7 @@ use Cake\ORM\Table;
 use Cake\Validation\Validator;
 use Cake\Event\EventInterface;
 use SPC\Enum\PTY;
+use SPC\Model\Entity\Usuario;
 use ArrayObject;
 
 class ProgramasTable extends Table
@@ -80,6 +81,31 @@ class ProgramasTable extends Table
 			$query,
 			keyField: $keyField ?? 'ID',
 			valueField: $valueField ?? 'name'
+		);
+	}
+
+	/**
+	 * Programas que un usuario puede modificar: todos si es administrador,
+	 * o los asignados en coord_prod_programas en caso contrario.
+	 * Regresa el listado ID => name de los programas reportables y al aire.
+	 */
+	public function findEditable(SelectQuery $query, Usuario $user): SelectQuery
+	{
+		$query->select(['ID', 'name'])
+			->where(['Programas.reportable' => true])
+			->orderByAsc('name');
+
+		if (!$user->isAdministrator()) {
+			$asignados = $query->getConnection()->selectQuery('programaID', 'coord_prod_programas')
+				->where(['productorID' => (int)$user->ID]);
+
+			$query->where(['Programas.ID IN' => $asignados]);
+		}
+
+		return parent::findList(
+			$query,
+			keyField: 'ID',
+			valueField: 'name'
 		);
 	}
 

@@ -20,6 +20,14 @@ class TemasProgramasController extends AppController
         $query = $this->TemasProgramas->find()
             ->contain(['Programas'])
             ->orderByAsc('Programas.name');
+
+        if (!$this->user->isAdministrator()) {
+            $asignados = $this->TemasProgramas->getConnection()->selectQuery('programaID', 'coord_prod_programas')
+                ->where(['productorID' => (int)$this->user->ID]);
+
+            $query->where(['TemasProgramas.ProgramaID IN' => $asignados]);
+        }
+
         $temasProgramas = $this->paginate($query);
 
         $this->set(compact('temasProgramas'));
@@ -87,6 +95,13 @@ class TemasProgramasController extends AppController
     public function view($id = null)
     {
         $temasPrograma = $this->TemasProgramas->get($id, contain: ['Programas']);
+
+        if (!$this->userCanEditPrograma((int)$temasPrograma->ProgramaID)) {
+            $this->Flash->error(__('No tienes permiso para ver la información solicitada.'));
+
+            return $this->redirect(['action' => 'index']);
+        }
+
         $this->set(compact('temasPrograma'));
     }
 
@@ -95,6 +110,13 @@ class TemasProgramasController extends AppController
         $temasPrograma = $this->TemasProgramas->newEmptyEntity();
         if ($this->request->is('post')) {
             $temasPrograma = $this->TemasProgramas->patchEntity($temasPrograma, $this->request->getData());
+
+            if (!empty($temasPrograma->ProgramaID) && !$this->userCanEditPrograma((int)$temasPrograma->ProgramaID)) {
+                $this->Flash->error(__('No tienes permiso para modificar la información solicitada.'));
+
+                return $this->redirect(['action' => 'add', '?' => ['ColaborationID' => $this->user->ID]]);
+            }
+
             if ($this->TemasProgramas->save($temasPrograma)) {
                 $this->Flash->success(__('The temas programa has been saved.'));
 
@@ -133,8 +155,22 @@ class TemasProgramasController extends AppController
     public function edit($id = null)
     {
         $temasPrograma = $this->TemasProgramas->get($id, contain: []);
+
+        if (!$this->userCanEditPrograma((int)$temasPrograma->ProgramaID)) {
+            $this->Flash->error(__('No tienes permiso para modificar la información solicitada.'));
+
+            return $this->redirect(['action' => 'index']);
+        }
+
         if ($this->request->is(['patch', 'post', 'put'])) {
             $temasPrograma = $this->TemasProgramas->patchEntity($temasPrograma, $this->request->getData());
+
+            if (!empty($temasPrograma->ProgramaID) && !$this->userCanEditPrograma((int)$temasPrograma->ProgramaID)) {
+                $this->Flash->error(__('No tienes permiso para modificar la información solicitada.'));
+
+                return $this->redirect(['action' => 'index']);
+            }
+
             if ($this->TemasProgramas->save($temasPrograma)) {
                 $this->Flash->success(__('The temas programa has been saved.'));
 
@@ -143,7 +179,7 @@ class TemasProgramasController extends AppController
             $this->Flash->error(__('The temas programa could not be saved. Please, try again.'));
         }
 
-        $programas = $this->TemasProgramas->Programas->find('list', limit: 200)->all();
+        $programas = $this->TemasProgramas->Programas->find('editable', user: $this->user)->all();
 
         $programaIds = array_map(fn($programaId) => (int)$programaId, array_keys($programas->toArray()));
         $nextEpisodeDates = $this->nextEpisodeDates($programaIds);
@@ -155,6 +191,13 @@ class TemasProgramasController extends AppController
     {
         $this->request->allowMethod(['post', 'delete']);
         $temasPrograma = $this->TemasProgramas->get($id);
+
+        if (!$this->userCanEditPrograma((int)$temasPrograma->ProgramaID)) {
+            $this->Flash->error(__('No tienes permiso para eliminar la información solicitada.'));
+
+            return $this->redirect(['action' => 'index']);
+        }
+
         if ($this->TemasProgramas->delete($temasPrograma)) {
             $this->Flash->success(__('The temas programa has been deleted.'));
         } else {
@@ -164,6 +207,20 @@ class TemasProgramasController extends AppController
         return $this->redirect(['action' => 'index']);
     }
 
+    private function userCanEditPrograma(int $programaID): bool
+    {
+        if ($this->user->isAdministrator()) {
+            return true;
+        }
+
+        $asignados = $this->TemasProgramas->getConnection()->selectQuery('programaID', 'coord_prod_programas')
+            ->where([
+                'productorID' => (int)$this->user->ID,
+                'programaID' => $programaID,
+            ]);
+
+        return !empty($asignados->execute()->fetch('assoc'));
+    }
     /**
      * Calcula la fecha del siguiente episodio para cada programa indicado.
      *

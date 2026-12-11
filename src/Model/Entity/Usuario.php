@@ -1,13 +1,15 @@
 <?php
+
 declare(strict_types=1);
 
 namespace SPC\Model\Entity;
 
+use Cake\Collection\Collection;
 use Cake\Utility\Security;
-
 
 class Usuario extends Worker
 {
+	private Collection $permisosCollection;
 
 	protected array $_accessible = [
 		'empleado' => true,
@@ -21,6 +23,12 @@ class Usuario extends Worker
 		'permisos' => true,
 	];
 
+	public function setPermisos(): void
+	{
+		$permisos = new Collection($this->permisos);
+		$this->permisosCollection = $permisos->extract('name');
+	}
+
 	public function getProfilePicture(): string
 	{
 		return parent::getProfilePictureUrl();
@@ -29,6 +37,30 @@ class Usuario extends Worker
 	protected function _setPassword($password)
 	{
 		return password_hash($password, PASSWORD_DEFAULT);
+	}
+
+	public function isAdministrator(): bool
+	{
+		$this->setPermisos();
+		return $this->permisosCollection->contains(Permiso::ADMINISTRATOR);
+	}
+
+	public function isColaborator(): bool
+	{
+		$this->setPermisos();
+		return $this->permisosCollection->contains(Permiso::COLABORADOR);
+	}
+
+	public function isProducer(): bool
+	{
+		$this->setPermisos();
+		return $this->permisosCollection->contains(Permiso::PRODUCTOR);
+	}
+
+	public function isCapturist(): bool
+	{
+		$this->setPermisos();
+		return $this->permisosCollection->contains(Permiso::CAPTURISTA);
 	}
 
 	/**
@@ -43,4 +75,3 @@ class Usuario extends Worker
 		return $password;
 	}
 }
-
