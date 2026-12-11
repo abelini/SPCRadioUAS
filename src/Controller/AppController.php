@@ -47,6 +47,7 @@ class AppController extends Controller
 				Permiso::ADMINISTRATOR => strtolower(Permiso::ADMINISTRATOR),
 				Permiso::CAPTURISTA => strtolower(Permiso::CAPTURISTA),
 				Permiso::FONOTECARIO => strtolower(Permiso::FONOTECARIO),
+				Permiso::COLABORADOR => strtolower(Permiso::COLABORADOR),
 				default => 'default',
 			};
 			$this->set('user', $this->user);

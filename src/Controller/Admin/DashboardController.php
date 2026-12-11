@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace SPC\Controller\Admin;
@@ -16,44 +17,60 @@ use Cake\I18n\Date;
 class DashboardController extends AppController
 {
     protected array $solicitudes;
+
     protected array $bitacoras;
-    //protected array $programas;
+
     private const int DEFAULT_BACK_DAYS = 7;
 
     public function index(): Response
     {
-        $datetime = parent::$datetime;
-
+        if ($this->user->isAdministrator()) {
+            $this->solicitudes = $this->getSolicitudesStats();
+        } else if ($this->user->isColaborator()) {
+            return $this->getColaborationDashboardData();
+        } else if ($this->user->isProducer()) {
+            return $this->getProductionDashboardData();
+        } else if ($this->user->isCapturist()) {
+            $this->solicitudes = $this->getSolicitudesStats();
+        }
+        /*
         switch ($this->user->permisos[0]->name) {
             case Permiso::ADMINISTRATOR:
-                $this->solicitudes = $this->getSolicitudesStats();
-                //$this->bitacoras = $this->getBitacorasStats();
-                //$this->programas = $this->getProgramasStats();
+                
                 break;
             case Permiso::CAPTURISTA:
                 $this->solicitudes = $this->getSolicitudesStats();
-                //$this->bitacoras = $this->getBitacorasStats();
-                //$this->programas = $this->getProgramasStats();
                 break;
+            case Permiso::COLABORADOR:
+                return $this->getColaborationDashboardData();
+            case Permiso::PRODUCTOR:
+                return $this->getProductionDashboardData();
             default:
-        }
+        }*/
 
-        //$diff = $this->getDateDiffString($datetime->diff(DateTime::createFromFormat(\DateTimeInterface::ISO8601, $this->bitacoras['Oldest']->format(\DateTimeInterface::ISO8601))));
-
-        //$this->set('bitacorasDiff', $diff);
         $this->set('solicitudes', $this->solicitudes);
-        //$this->set('bitacoras', $this->bitacoras);
-        //$this->set('programas', $this->programas);
         $this->set('theme', $this->request->getCookie('Theme', 'midday'));
 
         $this->viewBuilder()->setTemplate($this->viewBuilder()->getLayout());
         return $this->render();
     }
 
-    public function getSolicitudesStats(): array
+    private function getSolicitudesStats(): array
     {
         $stats = $this->getTableLocator()->get('Solicitudes')->find('stats')->all()->toArray()[0];
         return $stats;
+    }
+
+    private function getColaborationDashboardData(): Response
+    {
+        $this->viewBuilder()->setTemplate($this->viewBuilder()->getLayout());
+        return $this->render('colaborador');
+    }
+
+    private function getProductionDashboardData(): Response
+    {
+        $this->viewBuilder()->setTemplate($this->viewBuilder()->getLayout());
+        return $this->render('productor');
     }
 
     public function getBitacorasStats(): Response
@@ -104,20 +121,20 @@ class DashboardController extends AppController
             ]));
     }
 
-	public function getPendingRequests(): Response
-	{
-		$this->disableAutoRender();
+    public function getPendingRequests(): Response
+    {
+        $this->disableAutoRender();
 
-		$stats = $this->getTableLocator()->get('Solicitudes')->find('pending')->all()->toArray()[0];
-		$total = (int) ($stats['UnrecordedSpots'] ?? 0) + (int) ($stats['UnnacceptedCeremonyMasters'] ?? 0);
+        $stats = $this->getTableLocator()->get('Solicitudes')->find('pending')->all()->toArray()[0];
+        $total = (int) ($stats['UnrecordedSpots'] ?? 0) + (int) ($stats['UnnacceptedCeremonyMasters'] ?? 0);
 
-		return $this->response->withType('json')
-			->withStringBody(json_encode([
-				'total' => $total,
-				'UnrecordedSpots' => (int) ($stats['UnrecordedSpots'] ?? 0),
-				'UnnacceptedCeremonyMasters' => (int) ($stats['UnnacceptedCeremonyMasters'] ?? 0),
-			]));
-	}
+        return $this->response->withType('json')
+            ->withStringBody(json_encode([
+                'total' => $total,
+                'UnrecordedSpots' => (int) ($stats['UnrecordedSpots'] ?? 0),
+                'UnnacceptedCeremonyMasters' => (int) ($stats['UnnacceptedCeremonyMasters'] ?? 0),
+            ]));
+    }
 
     public function getOpenIncidences(): Response
     {
