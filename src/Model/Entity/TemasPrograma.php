@@ -10,6 +10,7 @@ class TemasPrograma extends Entity implements \Stringable
 {
     protected array $_accessible = [
         'ProgramaID' => true,
+        'fecha' => true,
         'tema' => true,
         'invitados' => true,
         'tags' => true,

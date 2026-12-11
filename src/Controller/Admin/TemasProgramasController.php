@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace SPC\Controller\Admin;
@@ -7,6 +8,9 @@ use SPC\Controller\AppController;
 use Cake\Core\Configure;
 use SPC\Service\GeminiService;
 use Cake\Http\Response;
+use Cake\Datasource\Exception\RecordNotFoundException;
+use Cake\Database\Exception\DatabaseException;
+use Cake\ORM\Query\SelectQuery;
 
 class TemasProgramasController extends AppController
 {
@@ -86,7 +90,7 @@ class TemasProgramasController extends AppController
         $this->set(compact('temasPrograma'));
     }
 
-    public function add()
+    public function add(): Response
     {
         $temasPrograma = $this->TemasProgramas->newEmptyEntity();
         if ($this->request->is('post')) {
@@ -98,8 +102,32 @@ class TemasProgramasController extends AppController
             }
             $this->Flash->error(__('The temas programa could not be saved. Please, try again.'));
         }
-        $programas = $this->TemasProgramas->Programas->find('list')->all();
-        $this->set(compact('temasPrograma', 'programas'));
+        $editableProgramsIDs = [];
+        if ($this->request->getQuery('ColaborationID')) {
+            try {
+                $userID = (int) $this->request->getQuery('ColaborationID', 0);
+
+                if ($userID != $this->user->ID) throw new DatabaseException('Error. No tienes permisos para modificar la información solicitada.');
+
+                $persona = $this->getTableLocator()->get('Colaboradores')->get($userID, contain: ['Programas']);
+
+                $editableProgramsIDs = array_map(fn($programa) => $programa->ID, $persona->programas);
+
+                $programas = $this->TemasProgramas->Programas->find('list', limit: 200)->where(['Programas.ID IN' => $editableProgramsIDs])->all();
+            } catch (RecordNotFoundException | DatabaseException $e) {
+                $this->Flash->error(__('Error. ' . $e->getMessage()));
+                return $this->redirect(['controller' => 'TemasProgramas', 'action' => 'add', '?' => ['ColaborationID' => $this->user->ID]]);
+            }
+        } else {
+            $programas = $this->TemasProgramas->Programas->find('list')->all();
+        }
+
+        $programaIds = array_map(fn($programaId) => (int)$programaId, array_keys($programas->toArray()));
+        $nextEpisodeDates = $this->nextEpisodeDates($programaIds);
+
+        $this->set(compact('temasPrograma', 'programas', 'nextEpisodeDates'));
+
+        return $this->render();
     }
 
     public function edit($id = null)
@@ -114,8 +142,13 @@ class TemasProgramasController extends AppController
             }
             $this->Flash->error(__('The temas programa could not be saved. Please, try again.'));
         }
+
         $programas = $this->TemasProgramas->Programas->find('list', limit: 200)->all();
-        $this->set(compact('temasPrograma', 'programas'));
+
+        $programaIds = array_map(fn($programaId) => (int)$programaId, array_keys($programas->toArray()));
+        $nextEpisodeDates = $this->nextEpisodeDates($programaIds);
+
+        $this->set(compact('temasPrograma', 'programas', 'nextEpisodeDates'));
     }
 
     public function delete($id = null)
@@ -129,5 +162,34 @@ class TemasProgramasController extends AppController
         }
 
         return $this->redirect(['action' => 'index']);
+    }
+
+    /**
+     * Calcula la fecha del siguiente episodio para cada programa indicado.
+     *
+     * @param array<int> $programaIds IDs de programas.
+     * @return array<int, \Cake\I18n\Date> Mapa de programaID a fecha del siguiente episodio.
+     */
+    private function nextEpisodeDates(array $programaIds): array
+    {
+        if (empty($programaIds)) {
+            return [];
+        }
+
+        $programasConDias = $this->TemasProgramas->Programas->find()
+            ->select(['Programas.ID', 'Programas.horaInicio'])
+            ->where(['Programas.ID IN' => $programaIds])
+            ->contain('Dias', fn(SelectQuery $query): SelectQuery => $query->select(['Dias.ID']))
+            ->all();
+
+        $now = parent::getDateNow();
+        $nextEpisodeDates = [];
+        foreach ($programasConDias as $programa) {
+            if (!empty($programa->dias)) {
+                $nextEpisodeDates[(int)$programa->ID] = $programa->nextEpisodeDate($now);
+            }
+        }
+
+        return $nextEpisodeDates;
     }
 }

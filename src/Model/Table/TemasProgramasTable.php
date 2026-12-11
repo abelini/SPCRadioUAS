@@ -76,6 +76,11 @@ class TemasProgramasTable extends Table
         //->add('ProgramaID', 'unique', ['rule' => 'validateUnique', 'provider' => 'table']);
 
         $validator
+            ->date('fecha')
+            ->requirePresence('fecha', 'create')
+            ->notEmptyDate('fecha');
+
+        $validator
             ->scalar('tema')
             ->maxLength('tema', 255)
             //->requirePresence('tema', 'create')

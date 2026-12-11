@@ -10,6 +10,9 @@
         <?= $this->Form->label('Programa') ?>
         <?= $this->Form->control('ProgramaID', ['options' => $programas, 'label' => false]) ?>
 
+        <?= $this->Form->label('Fecha del episodio') ?>
+        <?= $this->Form->control('fecha', ['label' => false, 'type' => 'date']) ?>
+
         <?= $this->Form->label('Tema') ?>
         <?= $this->Form->control('tema', ['label' => false]) ?>
 
@@ -25,3 +28,23 @@
     </div>
 
 </div>
+
+<script>
+    const fechasSiguientesEpisodios = <?= json_encode($nextEpisodeDates) ?>;
+    const programaSelect = document.querySelector('select[name="ProgramaID"]');
+    const fechaInput = document.querySelector('input[name="fecha"]');
+
+    function precargarFecha() {
+        const fecha = fechasSiguientesEpisodios[programaSelect.value];
+
+        if (fecha) {
+            fechaInput.value = fecha;
+        }
+    }
+
+    programaSelect.addEventListener('change', precargarFecha);
+
+    if (!fechaInput.value) {
+        precargarFecha();
+    }
+</script>

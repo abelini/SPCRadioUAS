@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SPC\Model\Entity;
 
+use Cake\I18n\Date;
 use Cake\I18n\Time;
 use Cake\I18n\DateTime;
 use Cake\ORM\Entity;
@@ -188,5 +189,40 @@ class Programa extends Entity implements Stringable
 	public function isReportable(): bool
 	{
 		return (bool) $this->reportable;
+	}
+
+	/**
+	 * Calcula la fecha del siguiente episodio a partir de $from.
+	 *
+	 * Si el programa transmite hoy y aún no comienza, la fecha es hoy;
+	 * si ya comenzó, se busca el siguiente día de transmisión.
+	 * Requiere que la propiedad dias esté cargada y no vacía.
+	 *
+	 * @param \Cake\I18n\DateTime $from Momento de referencia.
+	 * @return \Cake\I18n\Date Fecha del siguiente episodio.
+	 * @throws \InvalidArgumentException Si el programa no tiene días de transmisión cargados.
+	 */
+	public function nextEpisodeDate(DateTime $from): Date
+	{
+		if (empty($this->dias)) {
+			throw new \InvalidArgumentException('El programa no tiene días de transmisión cargados.');
+		}
+
+		$candidates = [];
+
+		foreach ($this->dias as $dia) {
+			$delta = ((int)$dia->ID - $from->dayOfWeek + 7) % 7;
+			$candidate = $from->addDays($delta)->setTimeFromTimeString($this->horaInicio->format('H:i:s'));
+
+			if (!$candidate->greaterThan($from)) {
+				$candidate = $candidate->addDays(7);
+			}
+
+			$candidates[] = $candidate;
+		}
+
+		usort($candidates, fn(DateTime $a, DateTime $b): int => $a->getTimestamp() <=> $b->getTimestamp());
+
+		return new Date($candidates[0]->format('Y-m-d'));
 	}
 }
