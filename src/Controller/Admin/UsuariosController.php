@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace SPC\Controller\Admin;
 
 use SPC\Controller\AppController;
+use SPC\Model\Entity\Permiso;
 use Authentication\Authenticator\ResultInterface;
 use Cake\Event\EventInterface;
 use Cake\Http\Cookie\Cookie;
@@ -141,6 +142,11 @@ class UsuariosController extends AppController
 			if ($this->Usuarios->save($usuario)) {
 				$this->Flash->success(__('The usuario has been saved.'));
 
+				$permisoIds = array_map(fn ($permiso) => (int)$permiso->ID, $usuario->permisos);
+				if (in_array(Permiso::COLABORADORES, $permisoIds, true) || in_array(Permiso::PRODUCTORES, $permisoIds, true)) {
+					return $this->redirect(['controller' => 'Programas', 'action' => 'assignCoordination', $usuario->ID]);
+				}
+
 				return $this->redirect(['action' => 'index']);
 			}
 			$this->Flash->error(__('The usuario could not be saved. Please, try again.'));
@@ -159,12 +165,20 @@ class UsuariosController extends AppController
 	public function edit($id = null)
 	{
 		$usuario = $this->Usuarios->get($id, contain: ['Permisos']);
+		$permisosPrevios = array_map(fn ($permiso) => (int)$permiso->ID, $usuario->permisos);
 		if ($this->request->is(['patch', 'post', 'put'])) {
 			$usuario = $this->Usuarios->patchEntity($usuario, $this->request->getData());// debug($usuario);exit();
 			if ($this->Usuarios->save($usuario)) {
 				$this->Flash->success(__('The usuario has been saved.'));
 				//$this->getMailer('User')->send('welcome', [$usuario]);
 				//$this->getMailer('Rol')->new($rol);
+
+				$permisosNuevos = array_map(fn ($permiso) => (int)$permiso->ID, $usuario->permisos);
+				$agregados = array_diff($permisosNuevos, $permisosPrevios);
+				if (in_array(Permiso::COLABORADORES, $agregados, true) || in_array(Permiso::PRODUCTORES, $agregados, true)) {
+					return $this->redirect(['controller' => 'Programas', 'action' => 'assignCoordination', $usuario->ID]);
+				}
+
 				return $this->redirect(['action' => 'index']);
 			} else
 				$this->Flash->error(__('The usuario could not be saved. Please, try again.'));

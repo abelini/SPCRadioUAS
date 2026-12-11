@@ -1,9 +1,11 @@
 <?php
+
 declare(strict_types=1);
 
 namespace SPC\Controller\Admin;
 
 use SPC\Controller\AppController;
+use SPC\Model\Entity\Permiso;
 use SPC\Model\Entity\Programa;
 use SPC\Model\Entity\ReportesPrograma;
 use Cake\Cache\Cache;
@@ -128,6 +130,50 @@ class ProgramasController extends AppController
 		$dias = $this->Programas->Dias->find('list', admin: true)->all();
 		$categorias = $this->Programas->CategoriasProgramas->find('list')->all();
 		$this->set(compact('programa', 'dias', 'categorias'));
+	}
+
+	/**
+	 * Asigna los programas reportables en los que participa un colaborador o productor.
+	 *
+	 * @param string|null $id ID del usuario colaborador o productor.
+	 * @return \Cake\Http\Response|null|void Redirige al listado de usuarios al guardar.
+	 */
+	public function assignCoordination(int $colaboratorID): Response
+	{
+		$usuario = $this->getTableLocator()->get('Usuarios')->get($colaboratorID, contain: ['Permisos']);
+		$permisoIds = array_map(fn($permiso) => (int)$permiso->ID, $usuario->permisos);
+
+		if (in_array(Permiso::PRODUCTORES, $permisoIds, true)) {
+			$personasTable = $this->getTableLocator()->get('Productores');
+		} elseif (in_array(Permiso::COLABORADORES, $permisoIds, true)) {
+			$personasTable = $this->getTableLocator()->get('Colaboradores');
+		} else {
+			$this->Flash->error(__('Este usuario no es colaborador ni productor.'));
+
+			return $this->redirect(['controller' => 'Usuarios', 'action' => 'index']);
+		}
+
+		$persona = $personasTable->get($colaboratorID, contain: ['Programas']);
+		if ($this->request->is(['patch', 'post', 'put'])) {
+			$data = $this->request->getData();
+			$ids = [];
+			if (!empty($data['programas']['_ids']) && is_array($data['programas']['_ids'])) {
+				$ids = array_map(fn($programaId) => (int)$programaId, $data['programas']['_ids']);
+			}
+			$persona = $personasTable->patchEntity($persona, ['programas' => ['_ids' => $ids]]);
+
+			if ($personasTable->save($persona)) {
+				$this->Flash->success(__('Los programas se asignaron correctamente.'));
+
+				return $this->redirect(['controller' => 'Usuarios', 'action' => 'index']);
+			}
+			$this->Flash->error(__('Los programas no se pudieron asignar. Por favor, intentálo de nuevo.'));
+		}
+
+		$programas = $this->Programas->find('list', limit: 200)->all();
+		$this->set(compact('usuario', 'persona', 'programas'));
+
+		return $this->render();
 	}
 
 	public function delete($id = null)
