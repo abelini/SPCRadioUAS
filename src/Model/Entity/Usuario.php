@@ -6,10 +6,13 @@ namespace SPC\Model\Entity;
 
 use Cake\Collection\Collection;
 use Cake\Utility\Security;
+use SPC\Model\Entity\Permiso;
 
 class Usuario extends Worker
 {
 	private Collection $permisosCollection;
+
+	private string $layout;
 
 	protected array $_accessible = [
 		'empleado' => true,
@@ -27,6 +30,19 @@ class Usuario extends Worker
 	{
 		$permisos = new Collection($this->permisos);
 		$this->permisosCollection = $permisos->extract('name');
+	}
+
+	public function getLayout(): string
+	{
+		$this->setPermisos();
+		if ($this->permisosCollection->contains(Permiso::ADMINISTRATOR))
+			$this->layout = strtolower(Permiso::ADMINISTRATOR);
+		elseif ($this->permisosCollection->contains(Permiso::PRODUCTOR))
+			$this->layout = strtolower(Permiso::PRODUCTOR);
+		else
+			$this->layout = 'default';
+
+		return $this->layout;
 	}
 
 	public function getProfilePicture(): string

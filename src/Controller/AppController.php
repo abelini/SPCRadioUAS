@@ -48,8 +48,12 @@ class AppController extends Controller
 				Permiso::CAPTURISTA => strtolower(Permiso::CAPTURISTA),
 				Permiso::FONOTECARIO => strtolower(Permiso::FONOTECARIO),
 				Permiso::COLABORADOR => strtolower(Permiso::COLABORADOR),
+				Permiso::PRODUCTOR => strtolower(Permiso::PRODUCTOR),
 				default => 'default',
 			};
+
+			$layout = $this->user->getLayout();
+
 			$this->set('user', $this->user);
 		}
 		$this->viewBuilder()->setLayout($layout);

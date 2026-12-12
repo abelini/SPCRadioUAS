@@ -30,7 +30,7 @@
             <div class="admin-sidebar-nav">
                 <?= $this->Html->link(
                     '<i class="fa-solid fa-microphone-lines"></i> Temas de programas',
-                    ['controller' => 'temas-programas', 'action' => 'add', '?' => ['ColaborationID' => $user->ID]],
+                    ['controller' => 'temas-programas', 'action' => 'add'],
                     ['escape' => false]
                 ) ?>
 
