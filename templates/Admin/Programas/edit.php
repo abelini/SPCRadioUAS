@@ -28,6 +28,11 @@
             </div>
 
             <div class="form-group">
+                <?= $this->Form->label('productorID', 'Productor coordinador') ?>
+                <?= $this->Form->control('productorID', ['options' => $productores, 'label' => false, 'class' => 'form-control', 'empty' => 'Sin productor']) ?>
+            </div>
+
+            <div class="form-group">
                 <?= $this->Form->label('pty', 'Tipo de programa (PTY)') ?>
                 <?= $this->Form->control('pty', ['label' => false, 'class' => 'form-control', 'empty' => '-- Sin asignar --']) ?>
             </div>

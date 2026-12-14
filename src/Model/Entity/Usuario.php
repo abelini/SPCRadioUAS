@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SPC\Model\Entity;
 
+use Cake\Cache\Cache;
 use Cake\Collection\Collection;
 use Cake\Utility\Security;
 use SPC\Model\Entity\Permiso;
@@ -12,7 +13,11 @@ class Usuario extends Worker
 {
 	private Collection $permisosCollection;
 
-	private string $layout;
+	private static string $layout;
+
+	private const CACHE_CONFIG = '_USER_SESSION';
+
+	private bool $isAdministrator = false;
 
 	protected array $_accessible = [
 		'empleado' => true,
@@ -34,15 +39,27 @@ class Usuario extends Worker
 
 	public function getLayout(): string
 	{
-		$this->setPermisos();
-		if ($this->permisosCollection->contains(Permiso::ADMINISTRATOR))
-			$this->layout = strtolower(Permiso::ADMINISTRATOR);
-		elseif ($this->permisosCollection->contains(Permiso::PRODUCTOR))
-			$this->layout = strtolower(Permiso::PRODUCTOR);
-		else
-			$this->layout = 'default';
+		if (Cache::read('layout', self::CACHE_CONFIG) !== null)
+			return Cache::read('layout', self::CACHE_CONFIG);
 
-		return $this->layout;
+		$this->setPermisos();
+
+		if ($this->permisosCollection->contains(Permiso::ADMINISTRATOR))
+			self::$layout = strtolower(Permiso::ADMINISTRATOR);
+		elseif ($this->permisosCollection->contains(Permiso::PRODUCTOR))
+			self::$layout = strtolower(Permiso::PRODUCTOR);
+		elseif ($this->permisosCollection->contains(Permiso::COLABORADOR))
+			self::$layout = strtolower(Permiso::COLABORADOR);
+		elseif ($this->permisosCollection->contains(Permiso::CAPTURISTA))
+			self::$layout = strtolower(Permiso::CAPTURISTA);
+		elseif ($this->permisosCollection->contains(Permiso::FONOTECARIO))
+			self::$layout = strtolower(Permiso::FONOTECARIO);
+		else
+			self::$layout = 'default';
+
+		Cache::write('layout', self::$layout, self::CACHE_CONFIG);
+
+		return self::$layout;
 	}
 
 	public function getProfilePicture(): string

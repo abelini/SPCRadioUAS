@@ -5,11 +5,16 @@ declare(strict_types=1);
 namespace SPC\Model\Table;
 
 use Cake\Database\Type\EnumType;
+use Cake\Datasource\EntityInterface;
 use Cake\ORM\Query\SelectQuery;
+use Cake\ORM\Query\UnhydratedSelectQuery;
+use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
+use Cake\ORM\TableRegistry;
 use Cake\Validation\Validator;
 use Cake\Event\EventInterface;
 use SPC\Enum\PTY;
+use SPC\Model\Entity\Permiso;
 use SPC\Model\Entity\Usuario;
 use ArrayObject;
 
@@ -23,14 +28,26 @@ class ProgramasTable extends Table
 		$this->setDisplayField('name');
 		$this->setPrimaryKey('ID');
 
-		$this->hasOne('TemasProgramas')
-			->setForeignKey('ProgramaID')
-			->setProperty('tema')
+		$this->hasMany('TemasProgramas', [
+			'foreignKey' => 'ProgramaID',
+			'sort' => [
+				'fecha' => 'DESC',
+				'ID' => 'DESC',
+			],
+		])
+			->setFinder('limited')
+			->setProperty('temas')
 			->setDependent(true);
 
 		$this->belongsTo('CategoriasProgramas')
 			->setForeignKey('categoryID')
 			->setProperty('categoria');
+
+		$this->belongsTo('Coordinadores', [
+			'className' => 'Productores',
+			'foreignKey' => 'productorID',
+		])
+			->setProperty('coordinador');
 
 		$this->hasMany('ReportesProgramas')
 			->setForeignKey('programaID')
@@ -41,6 +58,20 @@ class ProgramasTable extends Table
 			'foreignKey' => 'programaID',
 			'targetForeignKey' => 'diaID',
 			'joinTable' => 'DiasProgramas',
+		]);
+
+		$this->belongsToMany('Productores', [
+			'foreignKey' => 'programaID',
+			'targetForeignKey' => 'productorID',
+			'joinTable' => 'coord_prod_programas',
+			'saveStrategy' => 'replace',
+		]);
+
+		$this->belongsToMany('Colaboradores', [
+			'foreignKey' => 'programaID',
+			'targetForeignKey' => 'productorID',
+			'joinTable' => 'coord_prod_programas',
+			'saveStrategy' => 'replace',
 		]);
 
 		$this->getSchema()->setColumnType('pty', EnumType::from(PTY::class));
@@ -109,6 +140,13 @@ class ProgramasTable extends Table
 		);
 	}
 
+	public function findOwned(SelectQuery $query, int $userID, string $userType): SelectQuery
+	{
+		return $query->find('all')
+			->matching($userType, fn(SelectQuery $q) => $q->where([$userType . '.ID' => $userID]))
+			->contain('TemasProgramas');
+	}
+
 	public function findAllForSchedule(SelectQuery $query): SelectQuery
 	{
 		return
@@ -147,10 +185,11 @@ class ProgramasTable extends Table
 	}
 
 
-	public function findStats(SelectQuery $query): SelectQuery
+	public function findStats(SelectQuery $query): UnhydratedSelectQuery
 	{
+		$q = $this->unhydratedSelectQuery();
 		return
-			$query->select([
+			$q->select([
 				'total' => $query->func()->count('*'),
 				'musical' => $query->func()->count(
 					$query->expr()->case()->when(['musical' => true, 'outOfAir' => false])->then(1)
@@ -161,8 +200,7 @@ class ProgramasTable extends Table
 				'outOfAir' => $query->func()->count(
 					$query->expr()->case()->when(['outOfAir' => true])->then(1)
 				),
-			])
-			->disableHydration();
+			]);
 	}
 
 	public function validationDefault(Validator $validator): Validator
@@ -199,6 +237,10 @@ class ProgramasTable extends Table
 			->maxLength('conduccion', 255);
 
 		$validator
+			->integer('productorID')
+			->allowEmptyString('productorID');
+
+		$validator
 			->boolean('musical')
 			->requirePresence('musical', 'create')
 			->notEmptyString('musical');
@@ -214,6 +256,24 @@ class ProgramasTable extends Table
 		]);
 
 		return $validator;
+	}
+
+	public function buildRules(RulesChecker $rules): RulesChecker
+	{
+		$rules->add(function (EntityInterface $programa, array $options): bool {
+			if (empty($programa->productorID)) {
+				return true;
+			}
+			$coordinador = TableRegistry::getTableLocator()->get('Usuarios')
+				->find()
+				->matching('Permisos', fn (SelectQuery $q): SelectQuery => $q->where(['Permisos.ID' => Permiso::PRODUCTORES]))
+				->where(['Usuarios.ID' => $programa->productorID])
+				->count();
+
+			return $coordinador > 0;
+		}, 'productorID', ['message' => 'El productor coordinador indicado no es un productor registrado.']);
+
+		return $rules;
 	}
 
 	/**

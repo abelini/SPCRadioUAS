@@ -33,20 +33,6 @@ class DashboardController extends AppController
         } else if ($this->user->isCapturist()) {
             $this->solicitudes = $this->getSolicitudesStats();
         }
-        /*
-        switch ($this->user->permisos[0]->name) {
-            case Permiso::ADMINISTRATOR:
-                
-                break;
-            case Permiso::CAPTURISTA:
-                $this->solicitudes = $this->getSolicitudesStats();
-                break;
-            case Permiso::COLABORADOR:
-                return $this->getColaborationDashboardData();
-            case Permiso::PRODUCTOR:
-                return $this->getProductionDashboardData();
-            default:
-        }*/
 
         $this->set('solicitudes', $this->solicitudes);
         $this->set('theme', $this->request->getCookie('Theme', 'midday'));
@@ -63,13 +49,16 @@ class DashboardController extends AppController
 
     private function getColaborationDashboardData(): Response
     {
-        $this->viewBuilder()->setTemplate($this->viewBuilder()->getLayout());
+        $programas = $this->getTableLocator()->get('Programas')->find('Owned', userID: $this->user->ID, userType: Permiso::COLABORADOR)->all();
+        $this->set('programas', $programas);
         return $this->render('colaborador');
     }
 
     private function getProductionDashboardData(): Response
     {
-        $this->viewBuilder()->setTemplate($this->viewBuilder()->getLayout());
+        $programas = $this->getTableLocator()->get('Programas')->find('Owned', userID: $this->user->ID, userType: Permiso::PRODUCTOR)->all();
+
+        $this->set(compact('programas'));
         return $this->render('productor');
     }
 

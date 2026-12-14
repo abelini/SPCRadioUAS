@@ -19,8 +19,14 @@
         <?= $this->Form->label('Invitados') ?>
         <?= $this->Form->control('invitados', ['label' => false]) ?>
 
+        <?= $this->Form->label('Cargo del invitado') ?>
+        <?= $this->Form->control('cargo_invitado', ['label' => false]) ?>
+
         <?= $this->Form->label('Palabras clave') ?>
         <?= $this->Form->control('tags', ['label' => false]) ?>
+
+        <?= $this->Form->label('Observaciones') ?>
+        <?= $this->Form->control('observaciones', ['label' => false, 'type' => 'textarea']) ?>
 
         <?= $this->Form->button(__('Actualizar'), ['class' => 'btn']) ?>
 

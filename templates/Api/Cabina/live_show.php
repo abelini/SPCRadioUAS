@@ -40,21 +40,21 @@
 
     <?= $this->Form->label('Invitados') ?>
     <?= $this->Form->text('invitados', [
-        'value' => $nextProgram->tema->invitados ?? '',
+        'value' => $tema?->invitados ?? '',
         'class' => 'w3-input',
         'id' => 'input-invitados'
     ]) ?>
 
     <?= $this->Form->label('tema', 'Tema a tratar') ?>
     <?= $this->Form->text('tema', [
-        'value' => $nextProgram->tema?->tema ?? '',
+        'value' => $tema?->tema ?? '',
         'class' => 'w3-input',
         'id' => 'input-tema'
     ]) ?>
 
     <?= $this->Form->label('tags', 'Palabras clave / Estilo') ?>
     <?= $this->Form->text('tags', [
-        'value' => $nextProgram->tema?->tags ?? '',
+        'value' => $tema?->tags ?? '',
         'class' => 'w3-input',
         'id' => 'input-tags'
     ]) ?>

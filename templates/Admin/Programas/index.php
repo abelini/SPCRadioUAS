@@ -25,6 +25,7 @@
                 <th>Horario</th>
                 <th>Conducción</th>
                 <th>Producción</th>
+                <th>Productor coordinador</th>
                 <th>Reportable</th>
             </tr>
         </thead>
@@ -48,6 +49,7 @@
                     </td>
                     <td><?= $programa->conduccion ?></td>
                     <td><?= $programa->produccion ?></td>
+                    <td><?= $programa->hasValue('coordinador') ? $programa->coordinador->name : '—' ?></td>
                     <td><?= $programa->isReportable() ? 'Sí' : 'No' ?></td>
                 </tr>
             <?php endforeach; ?>

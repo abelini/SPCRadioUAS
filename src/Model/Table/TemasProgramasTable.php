@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace SPC\Model\Table;
@@ -6,9 +7,11 @@ namespace SPC\Model\Table;
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
 use Cake\Validation\Validator;
-use Cake\Event\EventInterface;
+use Cake\ORM\Query\SelectQuery;
 use Cake\Datasource\EntityInterface;
+use Cake\I18n\Date;
 use ArrayObject;
+use SPC\Model\Entity\TemasPrograma;
 
 class TemasProgramasTable extends Table
 {
@@ -27,45 +30,20 @@ class TemasProgramasTable extends Table
             'joinType' => 'INNER',
         ]);
     }
-    /*
-        public function beforeSave(EventInterface $event, EntityInterface $entity, ArrayObject $options)
-        {
-            if ($entity->has('ProgramaID') && !empty($entity->get('ProgramaID'))) {
-                $conductorExistente = $this->find()
-                    ->select(['ID'])
-                    ->where(['ProgramaID' => $entity->get('ProgramaID')])
-                    ->first();
 
-                if ($conductorExistente) {
-                    $entity->set('ID', $conductorExistente->get('ID'));
-                    $entity->setNew(false);
-                }
-            }
-        }*/
-    public function beforeSave(EventInterface $event, EntityInterface $entity, ArrayObject $options)
+    public function findLimited(SelectQuery $query, int $limit = 10): SelectQuery
     {
-        // Verificamos si hay un programa asignado
-        if ($entity->has('ProgramaID') && !empty($entity->get('ProgramaID'))) {
+        return $query->limit($limit);
+    }
 
-            // Buscamos si ALGUIEN MÁS ya tiene ese programa
-            $conditions = ['ProgramaID' => $entity->get('ProgramaID')];
-
-            // Si estamos EDITANDO (la entidad ya tiene ID), 
-            // nos aseguramos de no encontrarnos a nosotros mismos como "obstáculo".
-            if (!$entity->isNew()) {
-                $conditions['ID IS NOT'] = $entity->get('ID');
-            }
-
-            $temaExistente = $this->find()
-                ->where($conditions)
-                ->first();
-
-            if ($temaExistente) {
-                // En lugar de tomar su ID, lo eliminamos para liberar el espacio.
-                // Esto funciona limpio tanto para Crear como para Editar.
-                $this->delete($temaExistente);
-            }
-        }
+    /**
+     * Obtiene el tema de un programa para una fecha de emisión específica.
+     */
+    public function getForDate(int $programaID, Date $fecha): ?TemasPrograma
+    {
+        return $this->find()
+            ->where(['ProgramaID' => $programaID, 'fecha' => $fecha])
+            ->first();
     }
     public function validationDefault(Validator $validator): Validator
     {
@@ -73,7 +51,6 @@ class TemasProgramasTable extends Table
             ->integer('ProgramaID')
             ->requirePresence('ProgramaID', 'create')
             ->notEmptyString('ProgramaID');
-        //->add('ProgramaID', 'unique', ['rule' => 'validateUnique', 'provider' => 'table']);
 
         $validator
             ->date('fecha')
@@ -83,15 +60,21 @@ class TemasProgramasTable extends Table
         $validator
             ->scalar('tema')
             ->maxLength('tema', 255)
-            //->requirePresence('tema', 'create')
             ->allowEmptyString('tema');
 
         $validator
             ->scalar('invitados')
             ->maxLength('invitados', 255)
-            //->requirePresence('invitados', 'create')
             ->allowEmptyString('invitados');
 
+        $validator
+            ->scalar('cargo_invitado')
+            ->maxLength('cargo_invitado', 255)
+            ->allowEmptyString('cargo_invitado');
+
+        $validator
+            ->scalar('observaciones')
+            ->allowEmptyString('observaciones');
 
         return $validator;
     }
@@ -99,7 +82,10 @@ class TemasProgramasTable extends Table
 
     public function buildRules(RulesChecker $rules): RulesChecker
     {
-        //$rules->add($rules->isUnique(['ProgramaID']), ['errorField' => 'ProgramaID']);
+        $rules->add($rules->isUnique(
+            ['ProgramaID', 'fecha'],
+            'Ya existe un tema registrado para este programa en la fecha indicada.'
+        ));
 
         return $rules;
     }

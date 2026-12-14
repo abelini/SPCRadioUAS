@@ -7,31 +7,31 @@
 
 <div class="content-card">
 	<div class="row g-3">
-		<div class="col-lg-3">
+		<div class="col-md-3">
 			<div class="alert alert-info">
-				<p><i class="fa-solid fa-list-check"></i> Hay <strong><?= $reportesProgramas->count() ?>
+				<p><i class="fa-solid fa-list-check"></i> Hay <strong><?= $totalReportes ?>
 						registros</strong> distribuídos en <strong><?= $programsCount ?> programas</strong> en las
 					bitácoras del mes.</p>
 			</div>
 
 			<div class="alert alert-warning">
 				<p><i class="fa-solid fa-satellite-dish"></i> Se enlazó por control remoto
-					<strong><?= $reportesCR->sumOf('controles') ?> ocasiones</strong> en los
+					<strong><?= $controlesTotal ?> ocasiones</strong> en los
 					<?= $reportStart->diffInDays($reportEnd) + 1 ?> días que abarca el presente cuatrimestre. Esto
 					representa una media de
-					<strong><?= round(($reportStart->diffInDays($reportEnd) + 1) / $reportesCR->sumOf('controles'), 2) ?></strong>
+					<strong><?= $controlesTotal > 0 ? round(($reportStart->diffInDays($reportEnd) + 1) / $controlesTotal, 2) : 0 ?></strong>
 					enlaces por día.
 				</p>
 			</div>
 
 			<div class="alert alert-success">
 				<p><i class="fa-regular fa-circle-check"></i> El cumplimiento general en el mes es de:
-					<strong><?= $this->Number->toPercentage((count($RPByStatus['V']) + count($RPByStatus['G']) + count($RPByStatus['S'])) / $reportesProgramas->count(), 1, ['multiply' => true]) ?></strong>.
+					<strong><?= $this->Number->toPercentage($totalReportes > 0 ? ($RPByStatus['V'] + $RPByStatus['G'] + $RPByStatus['S']) / $totalReportes : 0, 1, ['multiply' => true]) ?></strong>.
 				</p>
 			</div>
 
 			<div class="alert alert-danger">
-				<p><i class="fa-regular fa-circle-xmark"></i> <strong><?= count($RPByStatus['X']) ?>
+				<p><i class="fa-regular fa-circle-xmark"></i> <strong><?= $RPByStatus['X'] ?>
 						(<?= $XtoWord ?>)</strong> faltas registradas.</p>
 			</div>
 		</div>
@@ -61,7 +61,7 @@
 
 	<div class="row g-3">
 		<?php foreach ($programas as $programa): ?>
-			<div class="col-12 col-md-6 col-lg-3"
+			<div class="col-md-3"
 				style="border-bottom: 1px solid var(--color-subtle-gray); padding: var(--spacing-8);">
 				<div id="chartForP<?= $programa['ID'] ?>"
 					style="padding: var(--spacing-8); width: 256px; height: 128px; margin: 0 auto;"></div>
@@ -83,7 +83,7 @@
 		var data = google.visualization.arrayToDataTable([
 			["Reporte de programa", "Incidencias en el período"],
 			<?php foreach ($RPByStatus as $status => $r): ?>
-				["<?= $statusLongText[$status] ?>", <?= count($r) ?>],
+				["<?= $statusLongText[$status] ?>", <?= $r ?>],
 			<?php endforeach; ?>
 		]);
 
@@ -97,8 +97,8 @@
 				3: { color: "#ef4444" },
 			},
 			backgroundColor: 'transparent',
-			titleTextStyle: { color: '#f0f6fc' },
-			legendTextStyle: { color: '#c9d1d9' }
+			titleTextStyle: { color: '<?= $this->request->getCookie('Theme', 'midday') === 'midnight' ? '#f0f6fc' : '#1f2328' ?>' },
+			legendTextStyle: { color: '<?= $this->request->getCookie('Theme', 'midday') === 'midnight' ? '#c9d1d9' : '#57606a' ?>' }
 		};
 
 		let chart = new google.visualization.PieChart(document.getElementById("main-chart"));
@@ -110,7 +110,7 @@
 		slices: { 0: { color: "#22c55e" }, 1: { color: "#ef4444" }, },
 		pieSliceText: "none",
 		backgroundColor: 'transparent',
-		legendTextStyle: { color: '#c9d1d9' }
+		legendTextStyle: { color: '<?= $this->request->getCookie('Theme', 'midday') === 'midnight' ? '#c9d1d9' : '#57606a' ?>' }
 	};
 
 	<?php foreach ($programas as $programa): ?>

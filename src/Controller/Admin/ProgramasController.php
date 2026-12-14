@@ -16,11 +16,12 @@ use Cake\ORM\Query\SelectQuery;
 
 class ProgramasController extends AppController
 {
+	private const INFO_RBDS_LINK = 'https://www.electronics-notes.com/articles/audio-video/broadcast-audio/rds-radio-data-system-pty-codes.php';
 
 	public function index()
 	{
 		$query = $this->Programas->find(admin: true)
-			->contain(['CategoriasProgramas'])
+			->contain(['CategoriasProgramas', 'Coordinadores'])
 			->orderByAsc('Programas.name');
 		$programas = $this->paginate($query, ['limit' => 100, 'maxLimit' => 100]);
 
@@ -33,34 +34,35 @@ class ProgramasController extends AppController
 			admin: true,
 			contain: [
 				'Dias',
-				'ReportesProgramas' => function (SelectQuery $query) {
-					return $query->matching('ReportesCabinas.BitacoraCabina', function (SelectQuery $query) {
-						return $query->where([
-							'BitacoraCabina.fecha >=' => new DateTime(ReportesPrograma::REPORTING_START_DATE),
-							'BitacoraCabina.fecha <=' => DateTime::now()
-						]);
-					});
-				}
+				'CategoriasProgramas',
+				'Coordinadores',
 			]
 		);
-
+		$this->set('info_rbds_link', self::INFO_RBDS_LINK);
 		$this->set($this->_prepareReportData($programa));
 	}
 
 	/**
-	 * Delegates report grouping to the entity and adds date range metadata for the view.
+	 * Agrega los conteos de reportes por status desde SQL y los metadatos de rango para la vista.
 	 */
 	protected function _prepareReportData(Programa $programa): array
 	{
-		$summary = $programa->getReportSummary();
-
 		$fechaInicial = new DateTime(ReportesPrograma::REPORTING_START_DATE);
 		$fechaFinal = DateTime::now();
 
+		$ocurrences = ['V' => 0, 'G' => 0, 'S' => 0, 'X' => 0];
+		$totalReportes = 0;
+		if ($programa->reportable) {
+			$stats = $this->Programas->ReportesProgramas->getStatusCounts((int)$programa->ID, $fechaInicial, $fechaFinal);
+			$ocurrences = $stats['counts'];
+			$totalReportes = $stats['total'];
+		}
+
 		return [
 			'programa' => $programa,
-			'reportes' => $summary['collection'],
-			'ocurrences' => $summary['grouped'],
+			'ocurrences' => $ocurrences,
+			'totalReportes' => $totalReportes,
+			'xToWord' => ReportesPrograma::countAbsencesToWords($ocurrences['X']),
 			'statusLongText' => ReportesPrograma::STATUS_LONGTEXT_FOR_1P,
 			'fechaInicial' => $fechaInicial,
 			'diff' => $this->getDateDiffString($fechaFinal->diff($fechaInicial)),
@@ -107,7 +109,8 @@ class ProgramasController extends AppController
 		}
 		$dias = $this->Programas->Dias->find('list', limit: 200)->all();
 		$categorias = $this->Programas->CategoriasProgramas->find('list')->all();
-		$this->set(compact('programa', 'dias', 'categorias'));
+		$productores = $this->productoresCoordinadores();
+		$this->set(compact('programa', 'dias', 'categorias', 'productores'));
 	}
 
 	public function edit($id = null)
@@ -129,7 +132,23 @@ class ProgramasController extends AppController
 		}
 		$dias = $this->Programas->Dias->find('list', admin: true)->all();
 		$categorias = $this->Programas->CategoriasProgramas->find('list')->all();
-		$this->set(compact('programa', 'dias', 'categorias'));
+		$productores = $this->Programas->Productores->find('list')->all();
+		$this->set(compact('programa', 'dias', 'categorias', 'productores'));
+	}
+
+	/**
+	 * Usuarios con permiso de productor, para asignar el coordinador responsable.
+	 *
+	 * @return array<int, string> Mapa de ID a nombre.
+	 */
+	private function productoresCoordinadores(): array
+	{
+		return $this->getTableLocator()->get('Usuarios')
+			->find('list')
+			->matching('Permisos', fn(SelectQuery $q): SelectQuery => $q->where(['Permisos.ID' => Permiso::PRODUCTORES]))
+			->orderByAsc('Usuarios.name')
+			->all()
+			->toArray();
 	}
 
 	/**

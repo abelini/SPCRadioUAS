@@ -8,6 +8,11 @@ use Cake\ORM\Entity;
 
 class Dia extends Entity implements \Stringable {
 
+	protected array $_hidden = [
+		'_matchingData',
+		'_joinData',
+	];
+
 	protected array $_accessible = [
 		'name' => true,
 		'asignaciones' => true,

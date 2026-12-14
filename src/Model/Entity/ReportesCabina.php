@@ -7,6 +7,11 @@ use Cake\ORM\Entity;
 
 
 class ReportesCabina extends Entity {
+
+	protected array $_hidden = [
+		'_matchingData',
+		'_joinData',
+	];
 	
 	private const string REMOTE_CONTROL_ICON = '<i class="fa-solid fa-satellite-dish"></i>';
 	

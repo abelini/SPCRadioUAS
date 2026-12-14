@@ -9,6 +9,11 @@ use Cake\ORM\TableRegistry;
 
 class BitacoraCabina extends Entity implements \Stringable {
 
+	protected array $_hidden = [
+		'_matchingData',
+		'_joinData',
+	];
+
 	protected array $_accessible = [
 		'ID' => true,
 		'fecha' => true,

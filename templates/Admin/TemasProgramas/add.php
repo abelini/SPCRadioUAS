@@ -15,7 +15,11 @@
 
         <?= $this->Form->control('invitados', ['label' => 'Invitados']) ?>
 
+        <?= $this->Form->control('cargo_invitado', ['label' => 'Cargo del invitado']) ?>
+
         <?= $this->Form->control('tags', ['label' => 'Palabras clave']) ?>
+
+        <?= $this->Form->control('observaciones', ['label' => 'Observaciones', 'type' => 'textarea']) ?>
 
         <?= $this->Form->button(__('Agregar'), ['class' => 'btn']) ?>
 

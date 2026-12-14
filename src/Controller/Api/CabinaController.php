@@ -8,6 +8,7 @@ use Cake\Cache\Cache;
 use Cake\Core\Configure;
 use Cake\Http\Client;
 use Cake\Http\Response;
+use Cake\I18n\Date;
 use Cake\I18n\DateTime;
 use Cake\I18n\Time;
 use Cake\ORM\Query\SelectQuery;
@@ -48,6 +49,7 @@ class CabinaController extends ApiController
 	}
 	protected function _liveShowForm(): Response
 	{
+		$hoy = new Date();
 		$programas = $this->getTableLocator()
 			->get('Programas')
 			->find()
@@ -57,7 +59,11 @@ class CabinaController extends ApiController
 			->matching('Dias', function (SelectQuery $query) {
 				return $query->where(['Dias.ID' => (new DateTime())->dayOfWeek]);
 			})
-			->contain(['TemasProgramas'])
+			->contain(['TemasProgramas' => function (SelectQuery $query) use ($hoy): SelectQuery {
+				return $query
+					->select(['ID', 'ProgramaID', 'tema', 'invitados', 'tags', 'fecha'])
+					->where(['TemasProgramas.fecha' => $hoy]);
+			}])
 			->orderByAsc('horaInicio')
 			->all();
 
@@ -65,8 +71,14 @@ class CabinaController extends ApiController
 			$now = Time::now();
 			return ($programa->horaInicio >= $now);
 		});
+		$nextProgram = $nextPrograms->first();
+		$tema = null;
+		if ($nextProgram !== null && !empty($nextProgram->temas)) {
+			$tema = $nextProgram->temas[0];
+		}
 		$this->set('programas', $programas);
-		$this->set('nextProgram', $nextPrograms->first());
+		$this->set('nextProgram', $nextProgram);
+		$this->set('tema', $tema);
 
 		return $this->render(self::LIVE_SHOW);
 	}
@@ -84,13 +96,18 @@ class CabinaController extends ApiController
 		$this->request->allowMethod(['ajax', 'get']);
 		$nombrePrograma = (string)urldecode((string)$this->request->getQuery('name'));
 
+		$hoy = new Date();
 		$programa = $this->getTableLocator()->get('Programas')
 			->find()
 			->where(['name' => $nombrePrograma])
-			->contain('TemasProgramas', fn(SelectQuery $query) => $query->select(['ID', 'ProgramaID', 'tema', 'invitados', 'tags']))
+			->contain('TemasProgramas', fn(SelectQuery $query) => $query->select(['ID', 'ProgramaID', 'tema', 'invitados', 'tags', 'fecha'])->where(['TemasProgramas.fecha' => $hoy]))
 			->first();
 
 		if ($programa) {
+			if (!empty($programa->temas)) {
+				$programa->set('tema', $programa->temas[0]);
+			}
+			$programa->unset('temas');
 			$programa->set('image', $programa->image_url);
 		}
 
@@ -116,7 +133,6 @@ class CabinaController extends ApiController
 				->find()
 				->select(['ID', 'name', 'conduccion'])
 				->where(['name' => $nombrePrograma])
-				->contain('TemasProgramas', fn(SelectQuery $query) => $query->select(['ID', 'ProgramaID', 'tema', 'invitados', 'tags']))
 				->first();
 
 			if ($programa instanceof Programa) {
@@ -124,12 +140,14 @@ class CabinaController extends ApiController
 				$programa->set('conduccion', $nuevaConduccion);
 				$programasTable->save($programa);
 
-				// Actualizar o crear en TemasProgramas
+				// Actualizar o crear el tema de hoy en TemasProgramas
 				$temasTable = $this->getTableLocator()->get('TemasProgramas');
-				$tema = $programa->get('tema');
-				if (!isset($tema)) {
+				$hoy = new Date();
+				$tema = $temasTable->getForDate((int)$programa->get('ID'), $hoy);
+				if ($tema === null) {
 					$tema = $temasTable->newEmptyEntity();
 					$tema->set('ProgramaID', $programa->get('ID'));
+					$tema->set('fecha', $hoy);
 				}
 				$tema->set('tema', $nuevoTema);
 				$tema->set('invitados', $nuevoInvitados);

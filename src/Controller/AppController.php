@@ -22,8 +22,6 @@ class AppController extends Controller
 
 	protected const string LOGO = 'https://radio.uas.edu.mx/wp-content/images/logo.webp';
 
-	protected const string VERSION = '3.6.0';
-
 	protected array $paginate = [
 		'limit' => 40,
 	];
@@ -42,15 +40,6 @@ class AppController extends Controller
 				->where(['ID' => $this->Authentication->getIdentity()->get('ID')])
 				->contain('Permisos')
 				->first();
-
-			$layout = match ($this->user->permisos[0]->name) {
-				Permiso::ADMINISTRATOR => strtolower(Permiso::ADMINISTRATOR),
-				Permiso::CAPTURISTA => strtolower(Permiso::CAPTURISTA),
-				Permiso::FONOTECARIO => strtolower(Permiso::FONOTECARIO),
-				Permiso::COLABORADOR => strtolower(Permiso::COLABORADOR),
-				Permiso::PRODUCTOR => strtolower(Permiso::PRODUCTOR),
-				default => 'default',
-			};
 
 			$layout = $this->user->getLayout();
 

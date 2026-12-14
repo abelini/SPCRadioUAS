@@ -1,3 +1,8 @@
+<?php
+
+use SPC\Enum\PTY;
+
+?>
 <div class="page-header">
     <h5><i class="fa-solid fa-radio"></i> Programa «<?= $programa ?>»</h5>
 </div>
@@ -11,16 +16,34 @@
                     <td><?= $programa->produccion ?></td>
                 </tr>
                 <tr>
-                    <th>PTY</th>
-                    <td><?= $programa->pty?->name ?? '—' ?></td>
+                    <th>Conducción</th>
+                    <td>
+                        <?= $programa->conduccion ?>
+                    </td>
                 </tr>
                 <tr>
-                    <th>PTN</th>
-                    <td><?= h($programa->ptn) ?: '—' ?></td>
+                    <th>Categoría</th>
+                    <td>
+                        <i class="<?= $programa->categoria->icon ?>"></i> <?= $programa->categoria->name ?>
+                    </td>
+                </tr>
+                <tr>
+                    <th>Productor coordinador</th>
+                    <td><?= $programa->hasValue('coordinador') ? $programa->coordinador->name : 'Sin productor asignado' ?></td>
+                </tr>
+                <tr>
+                    <th>PTY (Program Type)</th>
+                    <td><strong><?= PTY::from($programa->pty)->value . ' - ' . PTY::from($programa->pty)->name ?></strong><br />Se muestra en algunos autoestéreos con RDS/RBDS.
+                        <?= $this->Html->link('<i class="fa-solid fa-up-right-from-square"></i>', $info_rbds_link, ['escape' => false, 'target' => '_blank', 'class' => 'btn btn-xs btn-link']) ?></td>
+                </tr>
+                <tr>
+                    <th>PTN (Program Type Name)</th>
+                    <td><strong><?= h($programa->ptn) ?: '—' ?></strong><br />Se muestra en algunos autoestéreos con RDS/RBDS para sobreescribir el PTY.
+                        <?= $this->Html->link('<i class="fa-solid fa-up-right-from-square"></i>', $info_rbds_link, ['escape' => false, 'target' => '_blank', 'class' => 'btn btn-xs btn-link']) ?></td>
                 </tr>
                 <tr>
                     <th>Horario</th>
-                    <td><?= $programa->horaInicio ?> <i class="fa-solid fa-arrow-right-long"></i> <?= $programa->horaFin ?></td>
+                    <td><strong><?= $programa->horaInicio ?> <i class="fa-solid fa-arrow-right-long"></i> <?= $programa->horaFin ?></strong></td>
                 </tr>
                 <tr>
                     <th>Días</th>
@@ -50,35 +73,39 @@
 
     <?php if ($programa->reportable): ?>
         <div class="page-subheader">
-                <h5><i class="fa-solid fa-chart-simple"></i> Estadísticas del
-                    <?= $fechaInicial->i18nFormat("d 'de' MMMM 'de' YYYY") ?> a la fecha (<?= $diff ?>)</h5>
+            <h5><i class="fa-solid fa-chart-simple"></i> Estadísticas del
+                <?= $fechaInicial->i18nFormat("d 'de' MMMM 'de' YYYY") ?> a la fecha (<?= $diff ?>)</h5>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stats-text">
+                <p><i class="fa-regular fa-circle-play"></i> Se han registrado <?= $totalReportes ?> emisiones de este programa en las bitácoras de cabina.</p>
+
+                <?php if ($totalReportes > 0): ?>
+                    <p><i class="fa-regular fa-circle-check"></i> Este programa tiene un cumplimiento del:
+                        <strong><?= $this->Number->toPercentage(($ocurrences['V'] + $ocurrences['G'] + $ocurrences['S']) / $totalReportes, 1, ['multiply' => true]) ?></strong>.
+                        El cumplimiento abarca todas las emisiones en vivo, grabadas o justificadamente suspendidas por la Dirección.
+                    </p>
+                    <p><i class="fa-regular fa-circle-xmark"></i> Solo existen <strong><?= $ocurrences['X'] ?> (<?= $xToWord ?>)</strong> faltas registradas en todo el período.</p>
+                <?php endif; ?>
             </div>
-
-            <div class="stats-grid">
-                <div class="stats-text">
-                    <p>Se han registrado <?= $reportes->count() ?> emisiones de este programa en las bitácoras.</p>
-
-                    <?php if ($reportes->count() > 0): ?>
-                        <p>Este programa tiene un cumplimiento del:
-                            <strong><?= $this->Number->toPercentage((count($ocurrences['V']) + count($ocurrences['G']) + count($ocurrences['S'])) / $reportes->count(), 1, ['multiply' => true]) ?></strong>.
-                        </p>
-                        <p>Solo existen <strong><?= count($ocurrences['X']) ?> (<?= $programa->get('XtoWord') ?>)</strong> faltas registradas.</p>
-                    <?php endif; ?>
-                </div>
-                <div>
-                    <div id="main-chart" class="chart-container"></div>
-                </div>
+            <div>
+                <div id="main-chart" class="chart-container"></div>
             </div>
+        </div>
 
+        <?php if ($totalReportes > 0): ?>
             <?= $this->Html->script('https://www.gstatic.com/charts/loader.js') ?>
             <script type="text/javascript">
-                google.charts.load("current", { packages: ["corechart"] });
+                google.charts.load("current", {
+                    packages: ["corechart"]
+                });
                 google.charts.setOnLoadCallback(drawChart);
+
                 function drawChart() {
                     var data = google.visualization.arrayToDataTable([
                         ["Reporte de programa", "Incidencias en el período"],
-                        <?php foreach ($ocurrences as $status => $r): ?>
-                            ["<?= $statusLongText[$status] ?>", <?= count($r) ?>],
+                        <?php foreach ($ocurrences as $status => $count): ?>["<?= $statusLongText[$status] ?>", <?= $count ?>],
                         <?php endforeach; ?>
                     ]);
 
@@ -88,18 +115,19 @@
                         colors: ['#5fed83', 'orange', '#8dd6ff', '#fca5a5'],
                         sliceVisibilityThreshold: 0,
                         backgroundColor: 'transparent',
-                        titleTextStyle: { color: '#ffffff' },
-                        legendTextStyle: { color: '#f0f6fc' }
+                        titleTextStyle: {
+                            color: '<?= $this->request->getCookie('Theme', 'midday') === 'midnight' ? '#f0f6fc' : '#1f2328' ?>'
+                        },
+                        legendTextStyle: {
+                            color: '<?= $this->request->getCookie('Theme', 'midday') === 'midnight' ? '#f0f6fc' : '#57606a' ?>'
+                        }
                     };
 
                     let chart = new google.visualization.PieChart(document.getElementById("main-chart"));
                     chart.draw(data, options);
                 }
             </script>
+        <?php endif; ?>
     <?php endif; ?>
 
-    <div class="actions-bar">
-        <?= $this->Html->link('<i class="fa-regular fa-pen-to-square"></i> Modificar', ['action' => 'edit', $programa->ID], ['class' => 'btn btn-outlined', 'escape' => false]) ?>
-        <?= $this->Form->deleteLink('<i class="fa-regular fa-trash-can"></i> Eliminar', ['action' => 'delete', $programa->ID], ['confirm' => 'Esto eliminará permanentemente este programa', 'class' => 'btn btn-danger', 'escape' => false]) ?>
-    </div>
 </div>

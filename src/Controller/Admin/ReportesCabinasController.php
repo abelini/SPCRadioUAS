@@ -5,8 +5,6 @@ namespace SPC\Controller\Admin;
 
 use SPC\Controller\AppController;
 use SPC\Model\Entity\ReportesPrograma;
-use Cake\Collection\Collection;
-use Cake\Collection\CollectionInterface;
 use Cake\Database\Expression\QueryExpression;
 use Cake\Event\EventInterface;
 use Cake\Http\Response;
@@ -115,27 +113,13 @@ class ReportesCabinasController extends AppController
 	protected function getReportByProgram(DateTime $start, DateTime $end): Response
 	{
 		$programa = $this->ProgramsRepository->get($this->request->getQuery('p'));
-		$programa = $this->ProgramsRepository->loadInto($programa, [
-			'ReportesProgramas' => function (SelectQuery $query) use ($start, $end) {
-				return $query->matching('ReportesCabinas', function (SelectQuery $query) use ($start, $end) {
-					return $query->matching('BitacoraCabina', function (SelectQuery $query) use ($start, $end) {
-						return $query->where(function (QueryExpression $exp) use ($start, $end) {
-							return $exp->between('fecha', $start, $end);
-						});
-					});
-				});
-			}
-		]);
-
-		$reportes = new Collection($programa->reportes);
-		$ocurrences = array_merge(
-			['V' => [], 'G' => [], 'S' => [], 'X' => []],
-			$reportes->groupBy('status')->toArray()
-		);
-		$programa->set('XtoWord', ReportesPrograma::countAbsencesToWords($ocurrences));
+		$stats = $this->ProgramsRepository->ReportesProgramas->getStatusCounts((int)$programa->ID, $start, $end);
+		$ocurrences = $stats['counts'];
+		$totalReportes = $stats['total'];
+		$xToWord = ReportesPrograma::countAbsencesToWords($ocurrences['X']);
 		$statusLongText = ReportesPrograma::STATUS_LONGTEXT_FOR_1P;
 
-		$this->set(compact('programa', 'start', 'end', 'reportes', 'ocurrences', 'statusLongText'));
+		$this->set(compact('programa', 'start', 'end', 'ocurrences', 'totalReportes', 'xToWord', 'statusLongText'));
 		$this->viewBuilder()->setTemplate('by_1p');
 
 		return $this->render();
@@ -148,98 +132,41 @@ class ReportesCabinasController extends AppController
 	{
 		$reportStart = self::$reportStart;
 		$reportEnd = self::$reportEnd;
-		$reportesProgramas = $this->ProgramsRepository
-			->ReportesProgramas
-			->find()
-			->contain('Programas', function (SelectQuery $query) {
-				return $query->select(['ID', 'name']);
-			})
-			->matching('Programas', function (SelectQuery $query) {
-				return $query->where(['Programas.reportable' => true]);
-			})
-			->matching('ReportesCabinas', function (SelectQuery $query) {
-				return $query
-					->select(['ID', 'bitacoraID'])
-					->matching('BitacoraCabina', function (SelectQuery $query) {
-						return $query
-							->select(['ID', 'fecha'])
-							->where(function (QueryExpression $exp) {
-								return $exp->between('fecha', self::$reportStart, self::$reportEnd);
-							});
-					});
-			})
-			->all();
+		$periodStats = $this->ProgramsRepository->ReportesProgramas->getPeriodStatusCounts($reportStart, $reportEnd);
+		$RPByStatus = $periodStats['counts'];
+		$totalReportes = $periodStats['total'];
 
-		$reportesProgramas = $reportesProgramas->reject(function ($rp) {
-			return empty($rp->status);
-		});
-		$RPByStatus = array_merge(
-			['V' => [], 'G' => [], 'S' => [], 'X' => []],
-			$reportesProgramas->groupBy('status')->toArray()
-		);
-
-		$XtoWord = ReportesPrograma::countAbsencesToWords($RPByStatus);
+		$XtoWord = ReportesPrograma::countAbsencesToWords($RPByStatus['X']);
 		$statusLongText = ReportesPrograma::STATUS_LONGTEXT_FOR_1P;
 		$programsCount = $this->ProgramsRepository->find()->count();
 
-		$programas = $this->ProgramsRepository
+		$programasList = $this->ProgramsRepository
 			->find()
 			->select(['ID', 'name'])
 			->where(['reportable' => true])
 			->orderByAsc('name')
-			->contain('ReportesProgramas', function (SelectQuery $query) {
-				return $query
-					->select(['ID', 'programaID', 'status'])
-					->matching('ReportesCabinas', function (SelectQuery $query) {
-						return $query
-							->select(['ID', 'bitacoraID'])
-							->matching('BitacoraCabina', function (SelectQuery $query) {
-								return $query
-									->select(['ID', 'fecha'])
-									->where(function (QueryExpression $exp) {
-										return $exp->between('fecha', self::$reportStart, self::$reportEnd);
-									});
-							});
-					});
-			})
-			->formatResults(function (CollectionInterface $results) {
-				return $results->map(function ($programa) {
-					$programa['reportes'] = (new Collection($programa['reportes']))
-						->reject(function ($reporte) {
-							return empty($reporte['status']);
-						})
-						->groupBy('status')
-						->toArray();
-					if (!isset($programa['reportes']['V']))
-						$programa['reportes']['V'] = [];
-					if (!isset($programa['reportes']['G']))
-						$programa['reportes']['G'] = [];
-					if (!isset($programa['reportes']['S']))
-						$programa['reportes']['S'] = [];
-					if (!isset($programa['reportes']['X']))
-						$programa['reportes']['X'] = [];
-					$programa['reportes'] = [
-						'V' => $programa['reportes']['V'],
-						'G' => $programa['reportes']['G'],
-						'S' => $programa['reportes']['S'],
-						'X' => $programa['reportes']['X']
-					];
-					$totalReports = count($programa['reportes']['V']) +
-						count($programa['reportes']['G']) +
-						count($programa['reportes']['S']) +
-						count($programa['reportes']['X']);
-					if ((count($programa['reportes']['V']) + count($programa['reportes']['G']) + count($programa['reportes']['S'])) == 0) {
-						$programa['chart']['Cumplimiento'] = 0;
-					} else {
-						$programa['chart']['Cumplimiento'] = (count($programa['reportes']['V']) + count($programa['reportes']['G']) + count($programa['reportes']['S'])) / $totalReports;
-					}
-					$programa['chart']['Incumplimiento'] = count($programa['reportes']['X']) > 0 ? count($programa['reportes']['X']) / $totalReports : 0;
-
-					return $programa;
-				});
-			})
 			->disableHydration()
-			->all();
+			->all()
+			->toArray();
+		$countsByProgram = $this->ProgramsRepository->ReportesProgramas->getStatusCountsByProgram($reportStart, $reportEnd);
+
+		$programas = [];
+		foreach ($programasList as $programaRow) {
+			$counts = ['V' => 0, 'G' => 0, 'S' => 0, 'X' => 0];
+			if (isset($countsByProgram[(int)$programaRow['ID']])) {
+				$counts = $countsByProgram[(int)$programaRow['ID']]['counts'];
+			}
+			$totalReports = $counts['V'] + $counts['G'] + $counts['S'] + $counts['X'];
+			$cumplidas = $counts['V'] + $counts['G'] + $counts['S'];
+			$programas[] = [
+				'ID' => $programaRow['ID'],
+				'name' => $programaRow['name'],
+				'chart' => [
+					'Cumplimiento' => $cumplidas === 0 ? 0 : $cumplidas / $totalReports,
+					'Incumplimiento' => $counts['X'] > 0 ? $counts['X'] / $totalReports : 0,
+				],
+			];
+		}
 
 		$reportesCR = $this->ProgramsRepository
 			->ReportesProgramas
@@ -267,12 +194,14 @@ class ReportesCabinasController extends AppController
 			}
 		}
 
+		$controlesTotal = (int)$reportesCR->sumOf('controles');
+
 		$crDateValues = array_column($crs, 'fecha');
 		array_multisort($crDateValues, SORT_ASC, $crs);
 
 		$printBarColors = ['thisIsOnlyAStartingPointer', 'green', 'orange', 'blue', 'red'];
 
-		$this->set(compact('reportStart', 'reportEnd', 'reportesProgramas', 'RPByStatus', 'XtoWord', 'programsCount', 'statusLongText', 'programas', 'reportesCR', 'crs', 'printBarColors'));
+		$this->set(compact('reportStart', 'reportEnd', 'totalReportes', 'controlesTotal', 'RPByStatus', 'XtoWord', 'programsCount', 'statusLongText', 'programas', 'reportesCR', 'crs', 'printBarColors'));
 
 		return $this->render();
 	}

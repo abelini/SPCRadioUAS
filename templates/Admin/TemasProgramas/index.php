@@ -9,8 +9,10 @@
                 <tr>
                     <th>ID</th>
                     <th>Programa</th>
+                    <th>Fecha</th>
                     <th>Tema</th>
                     <th>Invitados</th>
+                    <th>Cargo invitado</th>
                     <th>Palabras clave</th>
                     <th class="actions">Acciones</th>
                 </tr>
@@ -22,11 +24,13 @@
                         <td><?= $this->Number->format($temasPrograma->ID) ?></td>
                         <td><?= $temasPrograma->hasValue('programa') ? $this->Html->link($temasPrograma->programa->name, ['action' => 'edit', $temasPrograma->ID]) : '' ?>
                         </td>
+                        <td><?= $temasPrograma->fecha?->i18nFormat("d 'de' MMMM 'de' YYYY") ?></td>
                         <td><?= $temasPrograma->tema ?></td>
                         <td><?= $temasPrograma->invitados ?></td>
+                        <td><?= $temasPrograma->cargo_invitado ?></td>
                         <td><?= $temasPrograma->tags ?></td>
                         <td class="actions">
-                            <?= $this->Html->link('<i class="fa-brands fa-openai"></i> <i class="fa-solid fa-arrow-right"></i> <i class="fa-brands fa-facebook"></i>', ['action' => 'generateSocialContent', $temasPrograma->programa->ID], ['escape' => false]) ?>
+                            <?= $this->Html->link('<i class="fa-brands fa-openai"></i> <i class="fa-solid fa-arrow-right"></i> <i class="fa-brands fa-facebook"></i>', ['action' => 'generateSocialContent', $temasPrograma->ID], ['escape' => false]) ?>
                         </td>
                     </tr>
                 <?php endforeach; ?>

@@ -8,8 +8,6 @@ use Cake\I18n\Date;
 use Cake\I18n\Time;
 use Cake\I18n\DateTime;
 use Cake\ORM\Entity;
-use Cake\Collection\Collection;
-use SPC\Model\Entity\ReportesPrograma;
 use SPC\Enum\PTY;
 use Stringable;
 
@@ -43,6 +41,7 @@ class Programa extends Entity implements Stringable
 	protected array $_accessible = [
 		'name' => true,
 		'categoryID' => true,
+		'productorID' => true,
 		'horaInicio' => true,
 		'horaFin' => true,
 		'produccion' => true,
@@ -60,6 +59,7 @@ class Programa extends Entity implements Stringable
 
 	protected array $_hidden = [
 		'categoryID',
+		'productorID',
 		'horaInicio',
 		'horaFin',
 		'music',
@@ -155,30 +155,6 @@ class Programa extends Entity implements Stringable
 			return self::MUSICAL_ICON;
 		else
 			return $this->_fields['icon'] ? self::UO_ICON : self::COLABORADOR_ICON;
-	}
-
-	protected function _getXtoWord(): string
-	{
-		$summary = $this->getReportSummary();
-		return ReportesPrograma::countAbsencesToWords($summary['grouped']);
-	}
-
-	/**
-	 * Returns a structured summary of this program's reports grouped by status,
-	 * ensuring all status keys are always present even if empty.
-	 *
-	 * @return array{grouped: array<string, array>, collection: Collection}
-	 */
-	public function getReportSummary(): array
-	{
-		$reportes = new Collection($this->reportes ?? []);
-		$defaults = ['V' => [], 'G' => [], 'S' => [], 'X' => []];
-		$grouped = array_merge($defaults, $reportes->groupBy('status')->toArray());
-
-		return [
-			'collection' => $reportes,
-			'grouped' => $grouped,
-		];
 	}
 
 	public function __toString(): string

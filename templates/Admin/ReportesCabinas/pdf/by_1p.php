@@ -12,8 +12,8 @@ $barColor = function (float $pct): string {
 	return 'bar-red';
 };
 
-$totalRegistros = $reportes->count();
-$cumplimiento = $totalRegistros > 0 ? (($totalRegistros - count($ocurrences['X'])) / $totalRegistros) * 100 : 0;
+$totalRegistros = $totalReportes;
+$cumplimiento = $totalRegistros > 0 ? (($totalRegistros - $ocurrences['X']) / $totalRegistros) * 100 : 0;
 ?>
 <div class="page-header">
 	<h4><?= $programa->name ?></h4>
@@ -28,8 +28,8 @@ $cumplimiento = $totalRegistros > 0 ? (($totalRegistros - count($ocurrences['X']
 			<strong style="color: var(--color-ghost-white);"><?= $this->Number->toPercentage($cumplimiento / 100, 1, ['multiply' => true]) ?></strong>.
 		</p>
 
-		<p style="color: var(--color-faded-silver);"><strong style="color: var(--color-ghost-white);"><?= count($ocurrences['X']) ?>
-				(<?= $programa->get('XtoWord') ?>)</strong> faltas registradas.</p>
+		<p style="color: var(--color-faded-silver);"><strong style="color: var(--color-ghost-white);"><?= $ocurrences['X'] ?>
+				(<?= $xToWord ?>)</strong> faltas registradas.</p>
 	</div>
 
 	<div class="col-lg-9">

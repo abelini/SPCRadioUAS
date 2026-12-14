@@ -18,6 +18,10 @@
                 <td><?= $temasPrograma->programa->conduccion ?></td>
             </tr>
             <tr>
+                <th>Fecha del episodio</th>
+                <td><?= h($temasPrograma->fecha?->i18nFormat("d 'de' MMMM 'de' YYYY")) ?></td>
+            </tr>
+            <tr>
                 <th><?= __('Tema') ?></th>
                 <td><?= h($temasPrograma->tema) ?></td>
             </tr>
@@ -26,12 +30,20 @@
                 <td><?= h($temasPrograma->invitados) ?></td>
             </tr>
             <tr>
+                <th>Cargo del invitado</th>
+                <td><?= h($temasPrograma->cargo_invitado) ?></td>
+            </tr>
+            <tr>
                 <th>
                     <?= __('Palabras clave') ?>
                 </th>
                 <td>
                     <?= h($temasPrograma->tags) ?>
                 </td>
+            </tr>
+            <tr>
+                <th>Observaciones</th>
+                <td><?= h($temasPrograma->observaciones) ?></td>
             </tr>
         </table>
     </div>

@@ -32,7 +32,8 @@ class ReportesPrograma extends Entity
 	];
 
 	protected array $_hidden = [
-		'_matchingData' => true,
+		'_matchingData',
+		'_joinData',
 	];
 
 	public const array STATUS_OPTIONS = [
@@ -65,12 +66,10 @@ class ReportesPrograma extends Entity
 
 	/**
 	 * Convierte el conteo de reportes con status 'X' a su representación en palabras en español.
-	 *
-	 * @param array<string, array> $groupedByStatus Resultado de groupBy('status') con defaults aplicados
 	 */
-	public static function countAbsencesToWords(array $groupedByStatus): string
+	public static function countAbsencesToWords(int $absences): string
 	{
-		return NumberToWords::transformNumber('es', count($groupedByStatus[self::X]));
+		return NumberToWords::transformNumber('es', $absences);
 	}
 
 	public function getStatusText(bool $icons = false): string

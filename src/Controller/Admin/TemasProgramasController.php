@@ -19,7 +19,7 @@ class TemasProgramasController extends AppController
     {
         $query = $this->TemasProgramas->find()
             ->contain(['Programas'])
-            ->orderByAsc('Programas.name');
+            ->orderBy(['TemasProgramas.fecha' => 'DESC', 'Programas.name' => 'ASC']);
 
         if (!$this->user->isAdministrator()) {
             $asignados = $this->TemasProgramas->getConnection()->selectQuery('programaID', 'coord_prod_programas')
@@ -69,7 +69,7 @@ class TemasProgramasController extends AppController
         $prompt = Configure::read('Prompts.live_show');
 
         $tema = $this->TemasProgramas->find()
-            ->where(['TemasProgramas.programaID' => $id])
+            ->where(['TemasProgramas.ID' => $id])
             ->contain('Programas')
             ->first();
 

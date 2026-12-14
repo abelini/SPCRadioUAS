@@ -12,10 +12,10 @@ $barColor = function (float $pct): string {
 	return 'bar-red';
 };
 
-$totalRegistros = $reportesProgramas->count();
-$enlacesRemotos = $reportesCR->sumOf('controles');
+$totalRegistros = $totalReportes;
+$enlacesRemotos = $controlesTotal;
 $diasPeriodo = $reportStart->diffInDays($reportEnd) + 1;
-$cumplimiento = $totalRegistros > 0 ? (($totalRegistros - count($RPByStatus['X'])) / $totalRegistros) * 100 : 0;
+$cumplimiento = $totalRegistros > 0 ? (($totalRegistros - $RPByStatus['X']) / $totalRegistros) * 100 : 0;
 $mediaEnlaces = $enlacesRemotos > 0 ? round($enlacesRemotos / $diasPeriodo, 2) : 0;
 $statusBarColors = ['V' => 'bar-green', 'G' => 'bar-orange', 'S' => 'bar-blue', 'X' => 'bar-red'];
 ?>
@@ -34,7 +34,7 @@ $statusBarColors = ['V' => 'bar-green', 'G' => 'bar-orange', 'S' => 'bar-blue', 
 		
 		<p>El cumplimiento general en el mes es de: <strong><?= $this->Number->toPercentage($cumplimiento / 100, 1, ['multiply' => true]) ?></strong>.</p>
 
-		<p><strong><?= count($RPByStatus['X'])?> (<?= $XtoWord ?>)</strong> faltas registradas.</p>
+		<p><strong><?= $RPByStatus['X']?> (<?= $XtoWord ?>)</strong> faltas registradas.</p>
 	</div>
 </div>
 
@@ -44,8 +44,8 @@ $statusBarColors = ['V' => 'bar-green', 'G' => 'bar-orange', 'S' => 'bar-blue', 
 	<div class="col-12">
 		
 		<?php foreach($RPByStatus as $status => $r) : ?>
-		<?php $pct = $totalRegistros > 0 ? count($r) / $totalRegistros * 100 : 0; ?>
-		<p class="bar-label"><?= $statusLongText[$status] ?> (<?= count($r)?>)</p>
+		<?php $pct = $totalRegistros > 0 ? $r / $totalRegistros * 100 : 0; ?>
+		<p class="bar-label"><?= $statusLongText[$status] ?> (<?= $r?>)</p>
 		<div class="bar-track" style="margin-bottom: var(--spacing-12);">
 			<div class="bar-fill <?= $statusBarColors[$status] ?>" style="width:<?= $pct ?>%;"></div>
 			<span class="bar-center"><?= round($pct, 2) ?>%</span>
@@ -79,9 +79,7 @@ $statusBarColors = ['V' => 'bar-green', 'G' => 'bar-orange', 'S' => 'bar-blue', 
 <div class="row">
 	<?php foreach($programas as $programa) : ?>
 		<?php
-		$p = $programa['reportes'];
-		$pTotal = count($p['V']) + count($p['G']) + count($p['S']) + count($p['X']);
-		$pCumplimiento = $pTotal > 0 ? ((count($p['V']) + count($p['G']) + count($p['S'])) / $pTotal) * 100 : 0;
+		$pCumplimiento = $programa['chart']['Cumplimiento'] * 100;
 		?>
 		<div class="program-card">
 			<p style="text-align: center; clear: both; margin: var(--spacing-4) 0;">

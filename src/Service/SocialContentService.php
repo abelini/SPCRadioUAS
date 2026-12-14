@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SPC\Service;
 
 use Cake\Core\Configure;
+use Cake\I18n\Date;
 use Cake\ORM\Locator\LocatorAwareTrait;
 use SPC\Service\GeminiService;
 
@@ -25,12 +26,11 @@ class SocialContentService
             ->find()
             ->select(['ID', 'name', 'conduccion'])
             ->where(['name' => $nombrePrograma])
-            ->contain('TemasProgramas', fn($query) => $query->select(['ID', 'ProgramaID', 'tema', 'invitados', 'tags']))
             ->first();
 
         $nombre = $programa ? (string)$programa->get('name') : $nombrePrograma;
         $conduccion = $programa ? (string)$programa->get('conduccion') : '';
-        $temaEntity = $programa ? $programa->get('tema') : null;
+        $temaEntity = $programa ? $this->getTableLocator()->get('TemasProgramas')->getForDate((int)$programa->get('ID'), new Date()) : null;
         $tema = $temaEntity ? (string)$temaEntity->get('tema') : '';
         $invitados = $temaEntity ? (string)$temaEntity->get('invitados') : '';
         $tags = $temaEntity ? (string)$temaEntity->get('tags') : '';
@@ -57,12 +57,11 @@ class SocialContentService
             ->find()
             ->select(['ID', 'name', 'conduccion'])
             ->where(['Programas.ID' => $programaID])
-            ->contain('TemasProgramas', fn($query) => $query->select(['ID', 'ProgramaID', 'tema', 'invitados', 'tags']))
             ->first();
 
         $nombre = $programa ? (string)$programa->get('name') : '';
         $conduccion = $programa ? (string)$programa->get('conduccion') : '';
-        $temaEntity = $programa ? $programa->get('tema') : null;
+        $temaEntity = $programa ? $this->getTableLocator()->get('TemasProgramas')->getForDate((int)$programa->get('ID'), new Date()) : null;
         $tema = $temaEntity ? (string)$temaEntity->get('tema') : '';
         $invitados = $temaEntity ? (string)$temaEntity->get('invitados') : '';
         $tags = $temaEntity ? (string)$temaEntity->get('tags') : '';

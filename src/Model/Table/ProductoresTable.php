@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace SPC\Model\Table;
@@ -7,34 +8,11 @@ use Cake\ORM\Query\SelectQuery;
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
 use Cake\Validation\Validator;
+use SPC\Model\Entity\Permiso;
 
-/**
- * Productores Model
- *
- * @property \SPC\Model\Table\PermisosTable&\Cake\ORM\Association\BelongsToMany $Permisos
- *
- * @method \SPC\Model\Entity\Productore newEmptyEntity()
- * @method \SPC\Model\Entity\Productore newEntity(array $data, array $options = [])
- * @method array<\SPC\Model\Entity\Productore> newEntities(array $data, array $options = [])
- * @method \SPC\Model\Entity\Productore get(mixed $primaryKey, array|string $finder = 'all', \Psr\SimpleCache\CacheInterface|string|null $cache = null, \Closure|string|null $cacheKey = null, mixed ...$args)
- * @method \SPC\Model\Entity\Productore findOrCreate($search, ?callable $callback = null, array $options = [])
- * @method \SPC\Model\Entity\Productore patchEntity(\Cake\Datasource\EntityInterface $entity, array $data, array $options = [])
- * @method array<\SPC\Model\Entity\Productore> patchEntities(iterable $entities, array $data, array $options = [])
- * @method \SPC\Model\Entity\Productore|false save(\Cake\Datasource\EntityInterface $entity, array $options = [])
- * @method \SPC\Model\Entity\Productore saveOrFail(\Cake\Datasource\EntityInterface $entity, array $options = [])
- * @method iterable<\SPC\Model\Entity\Productore>|\Cake\Datasource\ResultSetInterface<\SPC\Model\Entity\Productore>|false saveMany(iterable $entities, array $options = [])
- * @method iterable<\SPC\Model\Entity\Productore>|\Cake\Datasource\ResultSetInterface<\SPC\Model\Entity\Productore> saveManyOrFail(iterable $entities, array $options = [])
- * @method iterable<\SPC\Model\Entity\Productore>|\Cake\Datasource\ResultSetInterface<\SPC\Model\Entity\Productore>|false deleteMany(iterable $entities, array $options = [])
- * @method iterable<\SPC\Model\Entity\Productore>|\Cake\Datasource\ResultSetInterface<\SPC\Model\Entity\Productore> deleteManyOrFail(iterable $entities, array $options = [])
- */
 class ProductoresTable extends Table
 {
-    /**
-     * Initialize method
-     *
-     * @param array<string, mixed> $config The configuration for the Table.
-     * @return void
-     */
+
     public function initialize(array $config): void
     {
         parent::initialize($config);
@@ -44,8 +22,8 @@ class ProductoresTable extends Table
         $this->setPrimaryKey('ID');
 
         $this->belongsToMany('Permisos', [
-            'foreignKey' => 'usuario_id',
-            'targetForeignKey' => 'permiso_id',
+            'foreignKey' => 'usuarioID',
+            'targetForeignKey' => 'permisoID',
             'joinTable' => 'permisos_usuarios',
         ]);
 
@@ -57,12 +35,28 @@ class ProductoresTable extends Table
         ]);
     }
 
-    /**
-     * Default validation rules.
-     *
-     * @param \Cake\Validation\Validator $validator Validator instance.
-     * @return \Cake\Validation\Validator
-     */
+    #[\Override]
+    public function findAll(SelectQuery $query): SelectQuery
+    {
+        $permisos = $query->getConnection()->selectQuery('usuarioID', 'permisos_usuarios')
+            ->where(['permisoID' => Permiso::PRODUCTORES]);
+
+        return $query
+            ->selectAllExcept($this, ['password'])
+            ->orderByAsc('fullname')
+            ->where([$this->aliasField('ID') . ' IN' => $permisos]);
+    }
+
+    #[\Override]
+    public function findList(SelectQuery $query, \Closure|array|string|null $keyField = null, \Closure|array|string|null $valueField = null, \Closure|array|string|null $g = null, string $s = ';'): SelectQuery
+    {
+        $finder = $query->select(['ID', 'name'])
+            ->matching('Permisos', function (SelectQuery $query) {
+                return $query->where(['Permisos.ID' => Permiso::PRODUCTORES]);
+            });
+        return parent::findList($finder, keyField: $keyField, valueField: $valueField);
+    }
+
     public function validationDefault(Validator $validator): Validator
     {
         $validator
@@ -108,13 +102,6 @@ class ProductoresTable extends Table
         return $validator;
     }
 
-    /**
-     * Returns a rules checker object that will be used for validating
-     * application integrity.
-     *
-     * @param \Cake\ORM\RulesChecker $rules The rules object to be modified.
-     * @return \Cake\ORM\RulesChecker
-     */
     public function buildRules(RulesChecker $rules): RulesChecker
     {
         $rules->add($rules->isUnique(['username']), ['errorField' => 'username']);
