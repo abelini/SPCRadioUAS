@@ -3,8 +3,8 @@
 <?= $this->Form->create() ?>
 
 <div class="form-group" style="margin-bottom: 20px;">
-    <label for="username" style="display: block; margin-bottom: 8px; font-weight: 500;">Usuario</label>
-    <?= $this->Form->text('username', ['id' => 'username', 'placeholder' => 'Ingresa tu usuario', 'required' => true, 'style' => 'width: 100%; padding: 12px;']) ?>
+    <label for="email" style="display: block; margin-bottom: 8px; font-weight: 500;">Email</label>
+    <?= $this->Form->text('email', ['id' => 'email', 'placeholder' => 'Ingresa tu email', 'required' => true, 'style' => 'width: 100%; padding: 12px;']) ?>
 </div>
 
 <div class="form-group" style="margin-bottom: 20px;">

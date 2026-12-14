@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace SPC;
@@ -107,7 +108,7 @@ class Application extends BaseApplication implements AuthenticationServiceProvid
 		]);
 
 		$fields = [
-			PasswordIdentifier::CREDENTIAL_USERNAME => 'username',
+			PasswordIdentifier::CREDENTIAL_USERNAME => 'email',
 			PasswordIdentifier::CREDENTIAL_PASSWORD => 'password',
 		];
 
@@ -154,8 +155,5 @@ class Application extends BaseApplication implements AuthenticationServiceProvid
 		return $service;
 	}
 
-	public function services(ContainerInterface $container): void
-	{
-	}
+	public function services(ContainerInterface $container): void {}
 }
-
