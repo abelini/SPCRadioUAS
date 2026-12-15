@@ -39,8 +39,8 @@ class Usuario extends Worker
 
 	public function getLayout(): string
 	{
-		if (Cache::read('layout', self::CACHE_CONFIG) !== null)
-			return Cache::read('layout', self::CACHE_CONFIG);
+		if (Cache::read('layout-userID-' . $this->ID, self::CACHE_CONFIG) !== null)
+			return Cache::read('layout-userID-' . $this->ID, self::CACHE_CONFIG);
 
 		$this->setPermisos();
 
@@ -57,7 +57,7 @@ class Usuario extends Worker
 		else
 			self::$layout = 'default';
 
-		Cache::write('layout', self::$layout, self::CACHE_CONFIG);
+		Cache::write('layout-userID-' . $this->ID, self::$layout, self::CACHE_CONFIG);
 
 		return self::$layout;
 	}

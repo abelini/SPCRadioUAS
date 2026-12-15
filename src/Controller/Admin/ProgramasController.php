@@ -113,7 +113,7 @@ class ProgramasController extends AppController
 		$this->set(compact('programa', 'dias', 'categorias', 'productores'));
 	}
 
-	public function edit($id = null)
+	public function edit($id = null): Response
 	{
 		$programa = $this->Programas->get($id, admin: true, contain: ['Dias']);
 		if ($this->request->is(['patch', 'post', 'put'])) {
@@ -134,6 +134,8 @@ class ProgramasController extends AppController
 		$categorias = $this->Programas->CategoriasProgramas->find('list')->all();
 		$productores = $this->Programas->Productores->find('list')->all();
 		$this->set(compact('programa', 'dias', 'categorias', 'productores'));
+
+		return $this->render();
 	}
 
 	/**
