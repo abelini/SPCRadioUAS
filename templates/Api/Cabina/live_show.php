@@ -63,8 +63,8 @@
         'value' => 'live_show'
     ]) ?>
 
-    <?= $this->Form->button('<i class="fa-solid fa-robot"></i> Generar opciones de publicación para Facebook Live', [
-        'class' => 'w3-button w3-round w3-galaxy-blue',
+    <?= $this->Form->button('<i class="fa-solid fa-pen-clip"></i> Generar 3 opciones usando Gemini', [
+        'class' => 'w3-button w3-round w3-galaxy-blue w3-large',
         'escapeTitle' => false
     ]) ?>
 
