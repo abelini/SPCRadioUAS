@@ -33,14 +33,15 @@ class SocialContentService
         $temaEntity = $programa ? $this->getTableLocator()->get('TemasProgramas')->getForDate((int)$programa->get('ID'), new Date()) : null;
         $tema = $temaEntity ? (string)$temaEntity->get('tema') : '';
         $invitados = $temaEntity ? (string)$temaEntity->get('invitados') : '';
-        $tags = $temaEntity ? (string)$temaEntity->get('tags') : '';
+        $keywordEntity = $programa ? $this->getTableLocator()->get('Keywords')->find()->where(['ProgramaID' => (int)$programa->get('ID')])->first() : null;
+        $keywords = $keywordEntity ? (string)$keywordEntity->get('keywords') : '';
 
         return $this->buildAndGenerate('live_show', [
             '%programa%' => 'Programa: ' . $nombre,
             '%conduccion%' => 'Conductor/a: ' . $conduccion,
             '%invitados%' => $invitados !== '' ? 'Invitado(s): ' . $invitados : '',
             '%tema%' => $tema !== '' ? 'Tema del día: ' . $tema : '',
-            '%keywords%' => $tags !== '' ? 'Palabras clave/Estilo: ' . $tags : '',
+            '%keywords%' => $keywords !== '' ? 'Palabras clave/Estilo: ' . $keywords : '',
         ]);
     }
 
@@ -64,14 +65,15 @@ class SocialContentService
         $temaEntity = $programa ? $this->getTableLocator()->get('TemasProgramas')->getForDate((int)$programa->get('ID'), new Date()) : null;
         $tema = $temaEntity ? (string)$temaEntity->get('tema') : '';
         $invitados = $temaEntity ? (string)$temaEntity->get('invitados') : '';
-        $tags = $temaEntity ? (string)$temaEntity->get('tags') : '';
+        $keywordEntity = $programa ? $this->getTableLocator()->get('Keywords')->find()->where(['ProgramaID' => (int)$programa->get('ID')])->first() : null;
+        $keywords = $keywordEntity ? (string)$keywordEntity->get('keywords') : '';
 
         return $this->buildAndGenerate('live_show', [
             '%programa%' => 'Programa: ' . $nombre,
             '%conduccion%' => 'Conductor/a: ' . $conduccion,
             '%invitados%' => $invitados !== '' ? 'Invitado(s): ' . $invitados : '',
             '%tema%' => $tema !== '' ? 'Tema del día: ' . $tema : '',
-            '%keywords%' => $tags !== '' ? 'Palabras clave/Estilo: ' . $tags : '',
+            '%keywords%' => $keywords !== '' ? 'Palabras clave/Estilo: ' . $keywords : '',
         ]);
     }
 
@@ -86,7 +88,7 @@ class SocialContentService
         $temasTable = $this->getTableLocator()->get('TemasProgramas');
         $temaRow = $temasTable
             ->find()
-            ->contain(['Programas' => fn($q) => $q->select(['ID', 'name', 'conduccion'])])
+            ->contain(['Programas' => fn($q) => $q->select(['ID', 'name', 'conduccion'])->contain('Keywords', fn($q2) => $q2->select(['ID', 'ProgramaID', 'keywords']))])
             ->where(['TemasProgramas.ID' => $temasProgramaID])
             ->first();
 
@@ -95,14 +97,15 @@ class SocialContentService
         $conduccion = $programa ? (string)$programa->get('conduccion') : '';
         $tema = $temaRow ? (string)$temaRow->get('tema') : '';
         $invitados = $temaRow ? (string)$temaRow->get('invitados') : '';
-        $tags = $temaRow ? (string)$temaRow->get('tags') : '';
+        $keywordEntity = $programa ? $programa->get('keyword') : null;
+        $keywords = $keywordEntity ? (string)$keywordEntity->get('keywords') : '';
 
         return $this->buildAndGenerate('live_show', [
             '%programa%' => 'Programa: ' . $nombre,
             '%conduccion%' => 'Conductor/a: ' . $conduccion,
             '%invitados%' => $invitados !== '' ? 'Invitado(s): ' . $invitados : '',
             '%tema%' => $tema !== '' ? 'Tema del día: ' . $tema : '',
-            '%keywords%' => $tags !== '' ? 'Palabras clave/Estilo: ' . $tags : '',
+            '%keywords%' => $keywords !== '' ? 'Palabras clave/Estilo: ' . $keywords : '',
         ]);
     }
 
@@ -122,8 +125,12 @@ class SocialContentService
 
         $finalPrompt = str_replace($search, $replace, $prompt);
 
-        $gemini = new GeminiService();
+        try {
+            $gemini = new GeminiService();
 
-        return $gemini->generateText($finalPrompt);
+            return $gemini->generateText($finalPrompt);
+        } catch (\Throwable) {
+            return GeminiService::buildPromptFallback($finalPrompt);
+        }
     }
 }

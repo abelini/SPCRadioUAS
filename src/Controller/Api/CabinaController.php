@@ -59,11 +59,14 @@ class CabinaController extends ApiController
 			->matching('Dias', function (SelectQuery $query) {
 				return $query->where(['Dias.ID' => (new DateTime())->dayOfWeek]);
 			})
-			->contain(['TemasProgramas' => function (SelectQuery $query) use ($hoy): SelectQuery {
-				return $query
-					->select(['ID', 'ProgramaID', 'tema', 'invitados', 'tags', 'fecha'])
-					->where(['TemasProgramas.fecha' => $hoy]);
-			}])
+			->contain([
+				'TemasProgramas' => function (SelectQuery $query) use ($hoy): SelectQuery {
+					return $query
+						->select(['ID', 'ProgramaID', 'tema', 'invitados', 'cargo_invitado', 'fecha'])
+						->where(['TemasProgramas.fecha' => $hoy]);
+				},
+				'Keywords' => fn (SelectQuery $query): SelectQuery => $query->select(['ID', 'ProgramaID', 'keywords']),
+			])
 			->orderByAsc('horaInicio')
 			->all();
 
@@ -100,7 +103,10 @@ class CabinaController extends ApiController
 		$programa = $this->getTableLocator()->get('Programas')
 			->find()
 			->where(['name' => $nombrePrograma])
-			->contain('TemasProgramas', fn(SelectQuery $query) => $query->select(['ID', 'ProgramaID', 'tema', 'invitados', 'tags', 'fecha'])->where(['TemasProgramas.fecha' => $hoy]))
+			->contain([
+				'TemasProgramas' => fn (SelectQuery $query) => $query->select(['ID', 'ProgramaID', 'tema', 'invitados', 'cargo_invitado', 'fecha'])->where(['TemasProgramas.fecha' => $hoy]),
+				'Keywords' => fn (SelectQuery $query) => $query->select(['ID', 'ProgramaID', 'keywords']),
+			])
 			->first();
 
 		if ($programa) {
@@ -151,8 +157,17 @@ class CabinaController extends ApiController
 				}
 				$tema->set('tema', $nuevoTema);
 				$tema->set('invitados', $nuevoInvitados);
-				$tema->set('tags', $nuevosTags);
 				$temasTable->save($tema);
+
+				// Las palabras clave son del programa, no del tema
+				$keywordsTable = $this->getTableLocator()->get('Keywords');
+				$keyword = $keywordsTable->find()->where(['ProgramaID' => $programa->get('ID')])->first();
+				if ($keyword === null) {
+					$keyword = $keywordsTable->newEmptyEntity();
+					$keyword->set('ProgramaID', $programa->get('ID'));
+				}
+				$keyword->set('keywords', $nuevosTags);
+				$keywordsTable->save($keyword);
 			}
 
 			$socialService = new SocialContentService();

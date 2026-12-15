@@ -29,6 +29,8 @@ class GeminiService
 
     protected Duration $budget;
 
+    private int $budgetSeconds = self::TOTAL_BUDGET_SECONDS;
+
     protected array $models = [
         'gemini-3.5-flash-lite',
         'gemini-2.5-flash-lite',
@@ -41,7 +43,8 @@ class GeminiService
     public function __construct()
     {
         $this->APIKey = Configure::read('SensitiveData.Gemini.APIKey');
-        $this->budget = Duration::fromSeconds(self::TOTAL_BUDGET_SECONDS);
+        $this->budgetSeconds = self::effectiveBudgetSeconds();
+        $this->budget = Duration::fromSeconds($this->budgetSeconds);
         $this->engine = $this->createEngine(self::ATTEMPT_TIMEOUT, self::ATTEMPT_MAX_DURATION);
     }
 
@@ -58,6 +61,8 @@ class GeminiService
     public function generateText(string $prompt, string $model = 'gemini-3.1-flash-lite'): string
     {
         $start = hrtime(true);
+        set_time_limit($this->budgetSeconds + 15);
+        $lastCausa = 'timeout';
         $models = array_values(array_unique(array_merge([$model], $this->models)));
         $total = count($models);
 
@@ -71,7 +76,7 @@ class GeminiService
                 $remaining = $this->remainingBudget($start);
 
                 if ($remaining->negative || $remaining < Duration::fromSeconds(self::MIN_ATTEMPT_SECONDS)) {
-                    return $this->promptFallback($prompt);
+                    return $this->promptFallback($prompt, 'timeout');
                 }
 
                 $this->engine = $this->createEngine(
@@ -88,6 +93,7 @@ class GeminiService
                         '<p class="generated-footnote">Generado con el modelo: ' . $currentModel . '</p>';
                 } catch (Exception $e) {
                     $causa = $this->classifyError($e->getMessage());
+                    $lastCausa = $causa;
 
                     if ($causa === 'error') {
                         Log::error("Error en Gemini ($currentModel): " . $e->getMessage());
@@ -109,7 +115,7 @@ class GeminiService
             }
         }
 
-        return $this->promptFallback($prompt);
+        return $this->promptFallback($prompt, $lastCausa);
     }
 
     /**
@@ -142,26 +148,71 @@ class GeminiService
     }
 
     /**
-     * Devuelve el prompt con un aviso y un botón para copiarlo.
+     * Devuelve el prompt con un aviso destacado y un botón para copiarlo.
      *
      * @param string $prompt Prompt original.
+     * @param string $causa Causa del fallo: 'cuota', 'timeout' o 'error'.
      * @return string HTML del fallback.
      */
-    private function promptFallback(string $prompt): string
+    public function promptFallback(string $prompt, string $causa = 'error'): string
+    {
+        return self::buildPromptFallback($prompt, $causa);
+    }
+
+    /**
+     * Presupuesto efectivo: el total deseado acotado por el límite de PHP.
+     */
+    private static function effectiveBudgetSeconds(): int
+    {
+        $limit = (int)ini_get('max_execution_time');
+
+        if ($limit === 0) {
+            return self::TOTAL_BUDGET_SECONDS;
+        }
+
+        return min(self::TOTAL_BUDGET_SECONDS, max(5, $limit - 5));
+    }
+
+    /**
+     * Arma el HTML del fallback sin necesidad de instanciar el servicio.
+     */
+    public static function buildPromptFallback(string $prompt, string $causa = 'error'): string
     {
         $escaped = htmlspecialchars($prompt, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $budgetSeconds = self::effectiveBudgetSeconds();
+
+        $titulo = match ($causa) {
+            'cuota' => 'Se agotó la cuota de Gemini.',
+            'timeout' => 'Gemini no respondió a tiempo.',
+            default => 'Gemini no pudo generar el contenido.',
+        };
+
+        $modelos = [
+            ['ChatGPT', 'https://chatgpt.com', 'fa-brands fa-openai'],
+            ['Gemini', 'https://gemini.google.com/app', 'fa-brands fa-google'],
+            ['Claude', 'https://claude.ai', 'fa-brands fa-claude'],
+            ['Grok', 'https://grok.com', 'fa-brands fa-x-twitter'],
+            ['DeepSeek', 'https://chat.deepseek.com', 'fa-solid fa-robot'],
+            ['Copilot', 'https://copilot.microsoft.com', 'fa-brands fa-microsoft'],
+        ];
+        $links = '';
+        foreach ($modelos as [$nombre, $url, $icono]) {
+            $links .= '<a class="w3-button w3-round w3-white w3-border w3-margin-right w3-margin-bottom" href="' . $url . '" target="_blank" rel="noopener" title="Abrir ' . $nombre . ' en una pestaña nueva"><i class="' . $icono . '"></i> ' . $nombre . '</a>';
+        }
 
         return
-            '<p class="w3-panel w3-pale-yellow w3-border w3-border-amber">' .
-            '<b>Gemini no respondió en ' . self::TOTAL_BUDGET_SECONDS . ' segundos.</b> ' .
-            'Copia el siguiente prompt y pégalo en tu chatbot:' .
-            '</p>' .
-            '<textarea id="prompt-fallback-text" readonly class="w3-input w3-border" rows="12" ' .
+            '<div class="w3-panel w3-pale-yellow w3-border w3-border-amber">' .
+            '<p class="w3-xlarge w3-bold"><i class="fa-solid fa-triangle-exclamation"></i> ' . $titulo . '</p>' .
+            '<p>Se alcanzó el límite de espera de ' . $budgetSeconds . ' segundos sin una respuesta válida.</p>' .
+            '</div>' .
+            '<p class="w3-xlarge w3-bold">Copia y pega este prompt en tu chatbot favorito para generar manualmente la publicación:</p>' .
+            '<textarea id="prompt-fallback-text" readonly class="w3-input w3-border" rows="14" ' .
             'style="font-family:monospace;font-size:13px;">' . $escaped . '</textarea>' .
             '<button type="button" id="copy-prompt-btn" class="w3-button w3-round w3-galaxy-blue" ' .
             'style="margin-top:8px;">' .
             '<i class="fa-regular fa-copy"></i> Copiar prompt' .
-            '</button>';
+            '</button>' .
+            '<div class="w3-margin-top">' . $links . '</div>';
     }
 
     /**

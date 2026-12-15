@@ -213,16 +213,14 @@
 				})
 				.then(data => {
 					inputConduccion.value = data.programa.conduccion || '';
+					const inputTags = document.getElementById('input-tags');
+					if (inputTags) inputTags.value = data.programa.keyword?.keywords || '';
 					if (data.programa.tema != null) {
 						inputTema.value = data.programa.tema.tema || '';
 						inputInvitados.value = data.programa.tema.invitados || '';
-						const inputTags = document.getElementById('input-tags');
-						if (inputTags) inputTags.value = data.programa.tema.tags || '';
 					} else {
 						inputTema.value = '';
 						inputInvitados.value = '';
-						const inputTags = document.getElementById('input-tags');
-						if (inputTags) inputTags.value = '';
 					}
 				})
 				.catch(error => {
@@ -343,19 +341,24 @@
 		const url = form.action;
 		const datos = new FormData(form);
 
+		const controller = new AbortController();
+		const timeoutId = setTimeout(() => controller.abort(), 120000);
+
 		fetch(url, {
 			method: 'POST',
 			body: datos,
 			headers: {
 				'X-Requested-With': 'XMLHttpRequest'
-			}
+			},
+			signal: controller.signal
 		})
 			.then(response => {
 				if (!response.ok) throw new Error("Error de red");
 				return response.text();
 			})
 			.then(markdownTexto => {
-				const html = marked.parse(markdownTexto);
+				const esFallback = markdownTexto.includes('id="prompt-fallback-text"');
+				const html = esFallback ? markdownTexto : marked.parse(markdownTexto);
 				contenedor.innerHTML = html;
 				btn.disabled = false;
 				btn.innerHTML = textoOriginal;
@@ -363,9 +366,11 @@
 				const copyBtn = document.getElementById('copy-prompt-btn');
 				const promptEl = document.getElementById('prompt-fallback-text');
 				if (copyBtn && promptEl) {
+					const textoCopy = copyBtn.innerHTML;
 					copyBtn.addEventListener('click', () => {
 						navigator.clipboard.writeText(promptEl.value).then(() => {
 							copyBtn.innerHTML = '<i class="fa-solid fa-check"></i> Copiado';
+							setTimeout(() => { copyBtn.innerHTML = textoCopy; }, 2000);
 						});
 					});
 				}
@@ -377,10 +382,17 @@
 			})
 			.catch(error => {
 				console.error('Error:', error);
-				contenedor.innerHTML = '<p>Límite de peticiones excedido. Intenta de nuevo en 1 minuto.</p>';
+				clearTimeout(timeoutId);
+				const mensaje = error && error.name === 'AbortError'
+					? 'La generación tardó demasiado tiempo.'
+					: 'No se pudo generar el contenido (error de red o límite de peticiones).';
+				contenedor.innerHTML = '<div class="w3-panel w3-pale-red w3-border w3-border-red w3-padding">' +
+					'<p class="w3-xlarge w3-bold"><i class="fa-solid fa-triangle-exclamation"></i> ' + mensaje + '</p>' +
+					'<p class="w3-large">Inténtalo de nuevo en unos segundos. Si el problema persiste, revisa tu conexión y vuelve a intentarlo más tarde.</p></div>';
 				btn.disabled = false;
 				btn.innerHTML = textoOriginal;
-			});
+			})
+			.finally(() => clearTimeout(timeoutId));
 
 		return false;
 	}

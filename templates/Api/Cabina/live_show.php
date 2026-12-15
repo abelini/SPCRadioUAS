@@ -54,7 +54,7 @@
 
     <?= $this->Form->label('tags', 'Palabras clave / Estilo') ?>
     <?= $this->Form->text('tags', [
-        'value' => $tema?->tags ?? '',
+        'value' => $nextProgram->keyword?->keywords ?? '',
         'class' => 'w3-input',
         'id' => 'input-tags'
     ]) ?>

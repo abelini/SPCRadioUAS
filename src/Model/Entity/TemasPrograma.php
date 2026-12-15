@@ -14,7 +14,6 @@ class TemasPrograma extends Entity implements \Stringable
         'tema' => true,
         'invitados' => true,
         'cargo_invitado' => true,
-        'tags' => true,
         'observaciones' => true,
         'created' => true,
         'modified' => true,

@@ -43,13 +43,13 @@ class TemasProgramasController extends AppController
         $tema = $this->getTableLocator()->get('TemasProgramas')
             ->find()
             ->where(['TemasProgramas.ID' => $id])
-            ->contain('Programas')
+            ->contain(['Programas' => fn (SelectQuery $q): SelectQuery => $q->contain('Keywords', fn (SelectQuery $q2): SelectQuery => $q2->select(['ID', 'ProgramaID', 'keywords']))])
             ->first();
 
         $programa = 'Programa: ' . $tema->programa->name;
         $conduccion = 'Conductor/a: ' . $tema->programa->conduccion;
         $invitados = $tema->invitados ? 'Invitado(s): ' . $tema->invitados : '';
-        $keywords = $tema->tags ? 'Palabras clave/Estilo: ' . $tema->tags : '';
+        $keywords = $tema->programa->keyword?->keywords ? 'Palabras clave/Estilo: ' . $tema->programa->keyword->keywords : '';
         $tema = $tema->tema ? 'Tema del día: ' . $tema->tema : '';
 
         $prompt = str_replace(
@@ -70,13 +70,13 @@ class TemasProgramasController extends AppController
 
         $tema = $this->TemasProgramas->find()
             ->where(['TemasProgramas.ID' => $id])
-            ->contain('Programas')
+            ->contain(['Programas' => fn (SelectQuery $q): SelectQuery => $q->contain('Keywords', fn (SelectQuery $q2): SelectQuery => $q2->select(['ID', 'ProgramaID', 'keywords']))])
             ->first();
 
         $programa = $tema->programa->name;
         $conduccion = $tema->programa->conduccion;
         $invitados = $tema->invitados ? 'Invitado(s): ' . $tema->invitados : '';
-        $keywords = $tema->tags ? 'Palabras clave/Estilo: ' . $tema->tags : '';
+        $keywords = $tema->programa->keyword?->keywords ? 'Palabras clave/Estilo: ' . $tema->programa->keyword->keywords : '';
         $tema = $tema->tema ? 'Tema del día: ' . $tema->tema : '';
 
         $prompt = str_replace(

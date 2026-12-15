@@ -33,6 +33,11 @@
                     ['controller' => 'temas-programas', 'action' => 'add'],
                     ['escape' => false]
                 ) ?>
+                <?= $this->Html->link(
+                    '<i class="fa-solid fa-key"></i> Palabras clave',
+                    ['controller' => 'keywords'],
+                    ['escape' => false]
+                ) ?>
 
 
                 <?= $this->Html->link('<i class="fa-solid fa-right-from-bracket"></i> Salir', ['controller' => 'usuarios', 'action' => 'logout'], ['class' => 'nav-logout', 'escape' => false]) ?>

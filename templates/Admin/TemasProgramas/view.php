@@ -34,14 +34,6 @@
                 <td><?= h($temasPrograma->cargo_invitado) ?></td>
             </tr>
             <tr>
-                <th>
-                    <?= __('Palabras clave') ?>
-                </th>
-                <td>
-                    <?= h($temasPrograma->tags) ?>
-                </td>
-            </tr>
-            <tr>
                 <th>Observaciones</th>
                 <td><?= h($temasPrograma->observaciones) ?></td>
             </tr>
@@ -129,8 +121,21 @@
                 return response.text();
             })
             .then(textoMarkdown => {
-                const htmlBonito = marked.parse(textoMarkdown);
+                const esFallback = textoMarkdown.includes('id="prompt-fallback-text"');
+                const htmlBonito = esFallback ? textoMarkdown : marked.parse(textoMarkdown);
                 contentDiv.innerHTML = htmlBonito;
+
+                const copyBtn = document.getElementById('copy-prompt-btn');
+                const promptEl = document.getElementById('prompt-fallback-text');
+                if (copyBtn && promptEl) {
+                    const textoCopy = copyBtn.innerHTML;
+                    copyBtn.addEventListener('click', () => {
+                        navigator.clipboard.writeText(promptEl.value).then(() => {
+                            copyBtn.innerHTML = '<i class="fa-solid fa-check"></i> Copiado';
+                            setTimeout(() => { copyBtn.innerHTML = textoCopy; }, 2000);
+                        });
+                    });
+                }
             })
             .catch(error => {
                 console.error('Error:', error);

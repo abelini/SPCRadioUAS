@@ -37,6 +37,7 @@
                 <?= $this->Html->link('<i class="fa-solid fa-chart-pie"></i> Reportes de cabina', ['controller' => 'reportes_cabinas', 'action' => 'reportes'], ['escape' => false]) ?>
                 <?= $this->Html->link('<i class="fa-solid fa-users"></i> Usuarios', ['controller' => 'usuarios'], ['escape' => false]) ?>
                 <?= $this->Html->link('<i class="fa-solid fa-align-left"></i> Temas de programas', ['controller' => 'TemasProgramas', 'action' => 'index'], ['escape' => false]) ?>
+                <?= $this->Html->link('<i class="fa-solid fa-key"></i> Palabras clave', ['controller' => 'Keywords', 'action' => 'index'], ['escape' => false]) ?>
                 <?= $this->Html->link('<i class="fa-solid fa-align-left"></i> Categorías de programas', ['controller' => 'CategoriasProgramas', 'action' => 'index'], ['escape' => false]) ?>
                 <?= $this->Html->link('<i class="fa-solid fa-tv"></i> Control de Streaming', ['controller' => 'stream'], ['escape' => false]) ?>
                 <?= $this->Html->link('<i class="fa-solid fa-chart-simple"></i> Uso de streaming', ['controller' => 'StreamHits', 'action' => 'index'], ['escape' => false]) ?>

@@ -10,15 +10,18 @@
 
 <script>
     const markdownTexto = <?= json_encode($prompt, JSON_HEX_TAG | JSON_UNESCAPED_UNICODE) ?>;
-    const html = marked.parse(markdownTexto);
+    const esFallback = markdownTexto.includes('id="prompt-fallback-text"');
+    const html = esFallback ? markdownTexto : marked.parse(markdownTexto);
     document.querySelector('#markdownTexto').innerHTML = html;
 
     const copyBtn = document.getElementById('copy-prompt-btn');
     const promptEl = document.getElementById('prompt-fallback-text');
     if (copyBtn && promptEl) {
+        const textoCopy = copyBtn.innerHTML;
         copyBtn.addEventListener('click', () => {
             navigator.clipboard.writeText(promptEl.value).then(() => {
                 copyBtn.innerHTML = '<i class="fa-solid fa-check"></i> Copiado';
+                setTimeout(() => { copyBtn.innerHTML = textoCopy; }, 2000);
             });
         });
     }

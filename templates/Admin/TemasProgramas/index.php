@@ -13,7 +13,6 @@
                     <th>Tema</th>
                     <th>Invitados</th>
                     <th>Cargo invitado</th>
-                    <th>Palabras clave</th>
                     <th class="actions">Acciones</th>
                 </tr>
             </thead>
@@ -28,7 +27,6 @@
                         <td><?= $temasPrograma->tema ?></td>
                         <td><?= $temasPrograma->invitados ?></td>
                         <td><?= $temasPrograma->cargo_invitado ?></td>
-                        <td><?= $temasPrograma->tags ?></td>
                         <td class="actions">
                             <?= $this->Html->link('<i class="fa-brands fa-openai"></i> <i class="fa-solid fa-arrow-right"></i> <i class="fa-brands fa-facebook"></i>', ['action' => 'generateSocialContent', $temasPrograma->ID], ['escape' => false]) ?>
                         </td>

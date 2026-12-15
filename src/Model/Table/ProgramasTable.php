@@ -39,6 +39,11 @@ class ProgramasTable extends Table
 			->setProperty('temas')
 			->setDependent(true);
 
+		$this->hasOne('Keywords')
+			->setForeignKey('ProgramaID')
+			->setProperty('keyword')
+			->setDependent(true);
+
 		$this->belongsTo('CategoriasProgramas')
 			->setForeignKey('categoryID')
 			->setProperty('categoria');
