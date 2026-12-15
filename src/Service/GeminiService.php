@@ -192,8 +192,10 @@ class GeminiService
             ['Gemini', 'https://gemini.google.com/app', 'fa-brands fa-google'],
             ['Claude', 'https://claude.ai', 'fa-brands fa-claude'],
             ['Grok', 'https://grok.com', 'fa-brands fa-x-twitter'],
-            ['DeepSeek', 'https://chat.deepseek.com', 'fa-solid fa-robot'],
-            ['Copilot', 'https://copilot.microsoft.com', 'fa-brands fa-microsoft'],
+            ['DeepSeek', 'https://chat.deepseek.com', 'fa-brands fa-docker'],
+            ['Copilot', 'https://copilot.cloud.microsoft/es-mx/', 'fa-brands fa-microsoft'],
+            ['Perplexity', 'https://www.perplexity.ai/', 'fa-solid fa-star-of-life'],
+            ['Deep AI', 'https://deepai.org/chat', 'fa-brands fa-rocketchat']
         ];
         $links = '';
         foreach ($modelos as [$nombre, $url, $icono]) {
@@ -201,17 +203,17 @@ class GeminiService
         }
 
         return
-            '<div class="w3-panel w3-pale-yellow w3-border w3-border-amber">' .
-            '<p class="w3-xlarge w3-bold"><i class="fa-solid fa-triangle-exclamation"></i> ' . $titulo . '</p>' .
-            '<p>Se alcanzó el límite de espera de ' . $budgetSeconds . ' segundos sin una respuesta válida.</p>' .
+            '<div class="message error w3-margin-top">' .
+            '<i class="fa-solid fa-triangle-exclamation"></i> ' . $titulo . '<br>' .
+            'Se alcanzó el límite de espera de ' . $budgetSeconds . ' segundos sin una respuesta válida.' .
             '</div>' .
-            '<p class="w3-xlarge w3-bold">Copia y pega este prompt en tu chatbot favorito para generar manualmente la publicación:</p>' .
+            '<p>' .
+            '<button type="button" id="copy-prompt-btn" class="w3-button w3-round w3-blue" style="padding:4px 8px;">' .
+            '<i class="fa-regular fa-copy"></i>' .
+            '</button>' . ' Copia y pega este prompt en tu agente de IA favorito para generar manualmente la publicación:</p>' .
             '<textarea id="prompt-fallback-text" readonly class="w3-input w3-border" rows="14" ' .
             'style="font-family:monospace;font-size:13px;">' . $escaped . '</textarea>' .
-            '<button type="button" id="copy-prompt-btn" class="w3-button w3-round w3-galaxy-blue" ' .
-            'style="margin-top:8px;">' .
-            '<i class="fa-regular fa-copy"></i> Copiar prompt' .
-            '</button>' .
+
             '<div class="w3-margin-top">' . $links . '</div>';
     }
 
